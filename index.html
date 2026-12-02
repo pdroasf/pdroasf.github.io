@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Livraria Leitura · Recife Shopping</title>
+<meta name="theme-color" content="#00329E">
+<meta name="description" content="Livraria Leitura Recife Shopping: avalie seu atendimento, consulte livros e veja as promoções.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2300329E'/%3E%3Cpath d='M18 14h10v30h18v6H18z' fill='%23fff'/%3E%3C/svg%3E">
+<style>
+  html,body{margin:0;height:100%;background:#00329E;overflow:hidden}
+  iframe{position:fixed;inset:0;width:100%;height:100%;border:0;display:block;background:#EEF2F8}
+  #ld{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;color:#fff;font:700 15px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .3s}
+  #ld i{width:34px;height:34px;border-radius:50%;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;animation:g .8s linear infinite}
+  @keyframes g{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<div id="ld"><i></i>Livraria Leitura · Recife Shopping</div>
+<script>
+  var APP='https://script.google.com/macros/s/AKfycbztz7I6F0EhGXcuW_hLvfYZ8EACB2tp6DhaWxav6ovBBSnjvGbCp4USkOg_oTsH9oJWnQ/exec';
+  var f=document.createElement('iframe');
+  f.src=APP+(location.search||'');
+  f.title='Livraria Leitura Recife Shopping';
+  f.allow='clipboard-write; web-share';
+  f.onload=function(){ var l=document.getElementById('ld'); if(l){ l.style.opacity=0; setTimeout(function(){ l.remove(); },300); } };
+  document.body.appendChild(f);
+</script>
+</body>
+</html>
