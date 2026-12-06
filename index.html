@@ -25,6 +25,16 @@
   f.allow='clipboard-write; web-share';
   f.onload=function(){ var l=document.getElementById('ld'); if(l){ l.style.opacity=0; setTimeout(function(){ l.remove(); },300); } };
   document.body.appendChild(f);
+  // "Lembrar de mim": guarda o código de acesso neste endereço (o app dentro do quadro não consegue guardar sozinho em alguns celulares)
+  window.addEventListener('message',function(e){
+    var h=''; try{ h=new URL(e.origin).hostname; }catch(x){ return; }
+    if(!/(^|\.)googleusercontent\.com$|^script\.google\.com$/.test(h)) return;
+    var d=e.data||{};
+    try{
+      if(d.lx==='lemb-get'){ var o={}; for(var i=0;i<localStorage.length;i++){ var k=localStorage.key(i); if(/^lxLemb_[\w-]+$/.test(k)) o[k]=localStorage.getItem(k); } e.source.postMessage({lx:'lemb',data:o},e.origin); }
+      else if(d.lx==='lemb-set'&&/^lxLemb_[\w-]+$/.test(String(d.k))){ if(d.v) localStorage.setItem(d.k,String(d.v).slice(0,200)); else localStorage.removeItem(d.k); }
+    }catch(x){}
+  });
 </script>
 </body>
 </html>
