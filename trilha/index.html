@@ -50,6 +50,20 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 #toast{position:fixed;left:50%;bottom:96px;transform:translate(-50%,20px);opacity:0;z-index:9;padding:10px 18px;border-radius:12px;background:var(--pan2);border:1px solid var(--cy);color:var(--cy);font:600 14px var(--disp);letter-spacing:.06em;box-shadow:0 0 24px rgba(59,227,255,.35);transition:.3s;pointer-events:none;white-space:nowrap}
 #toast.on{opacity:1;transform:translate(-50%,0)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#conta{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:12px;margin:6px 0 0}
+#conta .btn{padding:6px 12px;font-size:11px}
+#login{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.78);backdrop-filter:blur(4px)}
+#login.on{display:flex}
+#login [hidden]{display:none}
+#login .box{width:100%;max-width:400px;background:var(--pan2);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px}
+#login h3{margin:0;font:700 19px/1.2 var(--disp)}
+#login p{margin:0;font-size:13px;color:var(--mut)}
+#login label{display:grid;gap:5px;font-size:12px;color:var(--mut)}
+#login input{width:100%;box-sizing:border-box;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--pan);color:var(--ink);font:16px var(--body)}
+#login input:focus{outline:none;border-color:var(--cy)}
+#login .acoes{display:flex;gap:8px;flex-wrap:wrap}
+#login .lk{background:none;border:0;padding:0;color:var(--mut);font:12px var(--body);text-decoration:underline;cursor:pointer;justify-self:start}
+#login #lgMsg{min-height:18px;color:var(--am)}
 </style>
 </head>
 <body>
@@ -607,7 +621,17 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 
 <div id="toast" role="status" aria-live="polite"></div>
 <p class="mut" id="sync" style="font-size:12px;text-align:center"></p>
+<p id="conta"></p>
 </main>
+<div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><div class="box">
+<h3 id="lgT">Sincronizar entre aparelhos</h3>
+<p id="lgP"></p>
+<label id="lgEmailL">E-mail<input type="email" id="lgEmail" autocomplete="username" inputmode="email"></label>
+<label>Senha<input type="password" id="lgSenha" autocomplete="current-password"></label>
+<p id="lgMsg" role="status" aria-live="polite"></p>
+<div class="acoes"><button type="button" class="btn pri" id="lgEntrar">Entrar</button><button type="button" class="btn" id="lgCriar">Criar conta</button><button type="button" class="btn" id="lgX">Fechar</button></div>
+<button type="button" class="lk" id="lgEsq">Esqueci a senha</button>
+</div></div>
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
@@ -626,6 +650,237 @@ nav button[aria-current=page]{color:var(--cy);background:rgba(59,227,255,.1);box
 </div></nav>
 
 <script src="estudos.js"></script>
+<script>
+/* ---------- conta e sincronização (Supabase) ---------- */
+(()=>{
+const SB_URL='https://ulpeomnrbzbnclfebwmy.supabase.co',SB_KEY='sb_publishable_r8OEWnJ6PdIpkxSkVO3ZZw_CJ-lMRBn',TAB='trilha_docs',LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
+const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+const uid=get('trilha-uid'),email=get('trilha-email')||'';
+const clone=v=>JSON.parse(JSON.stringify(v));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const voltar=()=>location.origin+location.pathname;
+const recarrega=()=>{try{if(location.hash||location.search)history.replaceState(null,'',voltar())}catch(e){}location.reload()};
+
+/* biblioteca: carrega sob demanda e tenta de novo se a rede falhar */
+let sb=null,libP=null;
+function loadLib(){
+  if(sb)return Promise.resolve(sb);
+  if(libP)return libP;
+  return libP=new Promise(res=>{
+    const s=document.createElement('script');s.src=LIB;s.async=true;
+    s.onload=()=>{try{sb=window.supabase.createClient(SB_URL,SB_KEY);ouveAuth()}catch(e){sb=null}libP=null;res(sb)};
+    s.onerror=()=>{libP=null;try{s.remove()}catch(e){}res(null)};
+    document.head.appendChild(s);
+  });
+}
+let semSessao=false;
+async function client(){
+  const c=await loadLib();if(!c)return null;
+  let r=null;try{r=await c.auth.getSession()}catch(e){}
+  const ok=!!(r&&r.data&&r.data.session&&r.data.session.user.id===uid);
+  if(ok)semSessao=false;else if(r&&!r.error)semSessao=true; /* erro de rede não é sessão vencida */
+  return ok?c:null;
+}
+
+/* estado: cópia do que está na conta + fila de envio guardada no aparelho */
+const cache=new Map(),stamp=new Map(),mortos=new Set(),colL={},docL={};
+const KO='trilha-out-'+uid;let out={};
+if(uid){try{out=JSON.parse(get(KO)||'{}')||{}}catch(e){out={}}Object.keys(out).forEach(p=>{const e=out[p];if(e&&e.v!==null)cache.set(p,e.v)})}
+const saveOut=()=>{try{localStorage.setItem(KO,JSON.stringify(out))}catch(e){}};
+let real=false,offline=false,falhou=false;
+const snapCol=n=>{const p=n+'/',docs=[];cache.forEach((v,k)=>{if(k.startsWith(p))docs.push({id:k.slice(p.length),data:()=>clone(v)})});return{docs,metadata:{fromCache:!real}}};
+const snapDoc=p=>{const has=cache.has(p),v=cache.get(p);return{exists:has,data:()=>has?clone(v):undefined,metadata:{fromCache:!real}}};
+const chama=(l,s)=>(l||[]).forEach(f=>{try{f(s())}catch(e){console.error(e)}});
+function emitPath(p){const i=p.indexOf('/');chama(colL[p.slice(0,i)],()=>snapCol(p.slice(0,i)));chama(docL[p],()=>snapDoc(p))}
+function emitAll(){Object.keys(colL).forEach(n=>chama(colL[n],()=>snapCol(n)));Object.keys(docL).forEach(p=>chama(docL[p],()=>snapDoc(p)))}
+function status(){try{window.sinc&&window.sinc()}catch(e){}}
+
+/* envio: uma alteração por documento, repetida até a conta confirmar */
+let enviando=false;
+async function flush(){
+  if(enviando)return false;enviando=true;let ok=true;
+  try{
+    const c=await client();if(!c)return false;
+    for(const path of Object.keys(out)){
+      const e=out[path];if(!e)continue;
+      const r=await c.from(TAB).upsert({user_id:uid,path,data:e.v===null?{}:e.v,deleted:e.v===null},{onConflict:'user_id,path'}).select('updated_at').single();
+      if(r.error){ok=false;continue}
+      if(r.data&&r.data.updated_at)stamp.set(path,r.data.updated_at);
+      if(out[path]===e){delete out[path];saveOut()}
+    }
+    return ok;
+  }catch(e){return false}finally{enviando=false}
+}
+async function pull(){
+  const c=await client();if(!c)throw new Error('sem conexão');
+  const l=await c.from(TAB).select('path,updated_at,deleted').eq('user_id',uid);if(l.error)throw l.error;
+  const mudou=[],quer=[];
+  l.data.forEach(r=>{if(r.deleted)mortos.add(r.path);else mortos.delete(r.path);if(stamp.get(r.path)===r.updated_at)return;if(r.deleted){stamp.set(r.path,r.updated_at);if(!out[r.path]&&cache.has(r.path)){cache.delete(r.path);mudou.push(r.path)}}else quer.push(r.path)});
+  for(let i=0;i<quer.length;i+=40){
+    const d=await c.from(TAB).select('path,data,updated_at,deleted').eq('user_id',uid).in('path',quer.slice(i,i+40));if(d.error)throw d.error;
+    d.data.forEach(r=>aplica(r,mudou));
+  }
+  return mudou;
+}
+function aplica(r,mudou){
+  const t0=Date.parse(stamp.get(r.path)||''),t1=Date.parse(r.updated_at||'');
+  if(t0&&t1&&t1<t0)return;
+  stamp.set(r.path,r.updated_at);
+  if(out[r.path])return;
+  if(r.deleted){if(cache.has(r.path)){cache.delete(r.path);mudou.push(r.path)}return}
+  if(!cache.has(r.path)||!same(cache.get(r.path),r.data)){cache.set(r.path,r.data);mudou.push(r.path)}
+}
+/* primeira vez neste aparelho: sobe o que estava guardado só no navegador */
+function migra(){
+  if(get('trilha-mig-'+uid))return;
+  let j=null;try{j=JSON.parse(get('cp1-v1')||'null')}catch(e){}
+  if(j){
+    const add=(p,v)=>{if(!cache.has(p)&&!out[p]&&!mortos.has(p)){cache.set(p,v);out[p]={v}}};
+    Object.keys(j.S||{}).forEach(id=>{const s=j.S[id];if(s&&Object.keys(s).some(k=>s[k]))add('aulas/'+id,s)});
+    Object.keys(j.LIV||{}).forEach(id=>{if(j.LIV[id])add('livros/'+id,j.LIV[id])});
+    if(j.FLM&&Object.keys(j.FLM).length)add('meta/filmes',{f:j.FLM});
+    if(j.CFG)add('meta/cfg',j.CFG);
+    const L=j.LOG;
+    if(L&&['d','p','r'].some(k=>L[k]&&Object.keys(L[k]).length)){
+      const R=cache.get('meta/log');
+      if(!R)add('meta/log',{d:L.d||{},p:L.p||{},r:L.r||{}});
+      else if(!out['meta/log']){
+        const M={};['d','p','r'].forEach(k=>{M[k]=Object.assign({},R[k]||{});Object.keys(L[k]||{}).forEach(x=>{M[k][x]=Math.max(Number(M[k][x])||0,Number(L[k][x])||0)})});
+        if(!same(M,R)){cache.set('meta/log',M);out['meta/log']={v:M}}
+      }
+    }
+    saveOut();
+  }
+  put('trilha-mig-'+uid,'1');
+}
+let ocup=false,denovo=false,tmr=null;
+async function sync(){
+  if(!uid)return;
+  if(ocup){denovo=true;return}
+  ocup=true;clearTimeout(tmr);
+  try{
+    let ok=await flush();
+    const mudou=await pull();
+    if(!real){migra();real=true;emitAll();if(Object.keys(out).length)ok=await flush()}
+    else mudou.forEach(emitPath);
+    falhou=!ok;canal();
+  }catch(e){falhou=true}
+  ocup=false;status();
+  if(denovo){denovo=false;sync()}
+  else if(falhou||Object.keys(out).length)tmr=setTimeout(sync,navigator.onLine===false?30000:8000);
+}
+let ch=null;
+function canal(){
+  if(ch||!sb)return;
+  const ev=p=>{const r=p&&p.new;if(!r||r.user_id!==uid||!r.path)return;const m=[];aplica(r,m);m.forEach(emitPath)};
+  const f={schema:'public',table:TAB,filter:'user_id=eq.'+uid};
+  ch=sb.channel('trilha-'+uid).on('postgres_changes',Object.assign({event:'INSERT'},f),ev).on('postgres_changes',Object.assign({event:'UPDATE'},f),ev)
+    .subscribe(st=>{if(st==='CHANNEL_ERROR'||st==='TIMED_OUT')setTimeout(sync,5000)});
+}
+function write(path,v){
+  out[path]={v};saveOut();
+  if(v===null)cache.delete(path);else cache.set(path,v);
+  clearTimeout(tmr);tmr=setTimeout(sync,150);
+  return Promise.resolve();
+}
+const reg=(mapa,k,cb,snap,agora)=>{(mapa[k]||(mapa[k]=[])).push(cb);if(agora())Promise.resolve().then(()=>{try{cb(snap())}catch(e){console.error(e)}});return()=>{mapa[k]=mapa[k].filter(f=>f!==cb)}};
+const db={
+  collection:n=>({onSnapshot:cb=>reg(colL,n,cb,()=>snapCol(n),()=>real||(offline&&n==='aulas'))}),
+  doc:p=>({onSnapshot:cb=>reg(docL,p,cb,()=>snapDoc(p),()=>real),set:v=>write(p,v),delete:()=>write(p,null)})
+};
+window.claude={use:n=>{
+  if(n!=='db'||!uid)return Promise.resolve(null);
+  sync();
+  /* sem resposta da conta em 3,5 s: libera o uso com o que está no aparelho */
+  setTimeout(()=>{if(!real&&!offline){offline=true;chama(colL.aulas,()=>snapCol('aulas'));status()}},3500);
+  return Promise.resolve(db);
+}};
+window.trilhaSync={msg:()=>{
+  if(!uid)return null;
+  const pend=Object.keys(out).length;
+  if(semSessao&&navigator.onLine!==false&&sb)return 'Sua sessão expirou. Entre de novo para voltar a sincronizar'+(pend?'; as alterações estão guardadas neste aparelho.':'.');
+  if((pend&&falhou)||(!real&&offline))return 'Sem conexão com a conta: as alterações ficam guardadas neste aparelho e sobem quando a internet voltar.';
+  return null;
+}};
+window.addEventListener('online',()=>sync());
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&real)sync()});
+
+/* ---------- entrar, criar conta, sair ---------- */
+function entra(user){put('trilha-uid',user.id);put('trilha-email',user.email||'');recarrega()}
+let ouvindo=false,recupera=false;
+function ouveAuth(){
+  if(ouvindo||!sb)return;ouvindo=true;
+  sb.auth.onAuthStateChange((ev,s)=>{
+    if(ev==='PASSWORD_RECOVERY'){recupera=true;abre('nova');return}
+    if(recupera)return;
+    if((ev==='SIGNED_IN'||ev==='INITIAL_SESSION')&&s&&s.user&&s.user.id!==uid)setTimeout(()=>entra(s.user),0);
+    if(ev==='SIGNED_OUT'&&uid){semSessao=true;status();pinta()}
+  });
+}
+const erro=e=>{const m=String(e&&e.message||e||'');
+  if(/invalid login/i.test(m))return 'E-mail ou senha incorretos.';
+  if(/not confirmed/i.test(m))return 'Falta confirmar o e-mail: abra o link que enviei para a sua caixa de entrada.';
+  if(/rate limit|too many|security purposes/i.test(m))return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
+  if(/at least|weak|should be/i.test(m))return 'A senha precisa ter pelo menos 6 caracteres.';
+  if(/already registered|already been registered/i.test(m))return 'Este e-mail já tem conta. Use “Entrar”.';
+  if(/fetch|network|load failed/i.test(m))return 'Sem conexão com a internet. Tente de novo em instantes.';
+  return 'Não consegui concluir'+(m?': '+m:'.')};
+const el=id=>document.getElementById(id);
+let modo='entrar';
+function abre(m){
+  modo=m||'entrar';const nova=modo==='nova';
+  el('lgT').textContent=nova?'Definir nova senha':'Sincronizar entre aparelhos';
+  el('lgP').textContent=nova?'Escolha a nova senha da sua conta.':'Entre com a mesma conta no computador e no celular e o progresso aparece igual nos dois.';
+  el('lgEmailL').hidden=nova;el('lgCriar').hidden=nova;el('lgEsq').hidden=nova;
+  el('lgEntrar').textContent=nova?'Salvar senha':'Entrar';
+  el('lgSenha').autocomplete=nova?'new-password':'current-password';
+  el('lgMsg').textContent='';el('login').classList.add('on');
+  (nova?el('lgSenha'):el('lgEmail')).focus();
+}
+const fecha=()=>el('login').classList.remove('on');
+async function acao(tipo){
+  const em=el('lgEmail').value.trim(),se=el('lgSenha').value,msg=t=>{el('lgMsg').textContent=t};
+  if(modo!=='nova'&&!/^\S+@\S+\.\S+$/.test(em))return msg('Digite o seu e-mail.');
+  if(tipo!=='esq'&&se.length<6)return msg('A senha precisa ter pelo menos 6 caracteres.');
+  const bts=[...el('login').querySelectorAll('button')];bts.forEach(b=>b.disabled=true);msg('Um instante…');
+  try{
+    const c=await loadLib();if(!c)throw new Error('network');
+    if(modo==='nova'){const r=await c.auth.updateUser({password:se});if(r.error)throw r.error;recupera=false;entra(r.data.user);return}
+    if(tipo==='entrar'){const r=await c.auth.signInWithPassword({email:em,password:se});if(r.error)throw r.error;entra(r.data.user);return}
+    if(tipo==='criar'){const r=await c.auth.signUp({email:em,password:se,options:{emailRedirectTo:voltar()}});if(r.error)throw r.error;
+      if(r.data.session){entra(r.data.user);return}
+      msg('Enviei um link de confirmação para '+em+'. Abra o e-mail, toque no link e depois volte aqui para entrar.')}
+    if(tipo==='esq'){const r=await c.auth.resetPasswordForEmail(em,{redirectTo:voltar()});if(r.error)throw r.error;
+      msg('Enviei para '+em+' um link para criar uma nova senha.')}
+  }catch(e){msg(erro(e))}
+  bts.forEach(b=>b.disabled=false);
+}
+async function sai(){
+  const b=el('ctSair');b.disabled=true;b.textContent='Saindo…';
+  if(Object.keys(out).length)await Promise.race([flush(),new Promise(r=>setTimeout(r,4000))]);
+  try{const c=await loadLib();if(c)await Promise.race([c.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,4000))])}catch(e){}
+  put('trilha-uid',null);put('trilha-email',null);recarrega();
+}
+function pinta(){
+  const c=el('conta');if(!c)return;c.textContent='';
+  const bt=(t,id,f)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.id=id;b.textContent=t;b.onclick=f;return b};
+  if(uid){const s=document.createElement('span');s.className='mut';s.textContent='Conta: '+(email||'conectada');c.appendChild(s);
+    if(semSessao&&sb)c.appendChild(bt('Entrar de novo','ctEntrar',()=>abre('entrar')));
+    c.appendChild(bt('Sair','ctSair',sai))}
+  else c.appendChild(bt('Entrar para sincronizar','ctEntrar',()=>abre('entrar')));
+}
+function inicia(){
+  pinta();
+  el('lgEntrar').onclick=()=>acao('entrar');el('lgCriar').onclick=()=>acao('criar');el('lgEsq').onclick=()=>acao('esq');el('lgX').onclick=fecha;
+  el('lgSenha').addEventListener('keydown',e=>{if(e.key==='Enter')acao('entrar')});
+  el('login').addEventListener('click',e=>{if(e.target===el('login')&&!recupera)fecha()});
+  if(email)el('lgEmail').value=email;
+  loadLib();
+}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
+})();
+</script>
 <script>
 const BASE="https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=";
 const FASES=[
@@ -700,7 +955,7 @@ function sinc(msg){
   const el=document.getElementById('sync');
   if(msg){el.textContent=msg;return}
   const erro=Object.values(fila).some(q=>q.err);
-  el.textContent=!pronto?'Carregando seu progresso…':db?(erro?'Não consegui salvar a última alteração na conta; ela ficou guardada neste navegador.':'Progresso salvo na sua conta: abre igual em qualquer aparelho.'):'Progresso salvo apenas neste navegador.';
+  el.textContent=(window.trilhaSync&&window.trilhaSync.msg())||(!pronto?'Carregando seu progresso…':db?(erro?'Não consegui salvar a última alteração na conta; ela ficou guardada neste navegador.':'Progresso salvo na sua conta: abre igual em qualquer aparelho.'):'Progresso salvo apenas neste navegador. Entre com uma conta para ver o mesmo progresso no celular e no computador.');
 }
 function aviso(t){const a=document.getElementById('aviso');a.textContent=t||'';a.style.display=t?'block':'none'}
 
