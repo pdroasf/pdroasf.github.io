@@ -454,6 +454,9 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 .passo>h4{margin:0 0 6px;font:600 12px var(--disp);letter-spacing:.14em;text-transform:uppercase;color:var(--cy);display:flex;gap:8px;align-items:center}
 .passo>h4 i{font-style:normal;width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;background:rgba(59,227,255,.12);font-family:var(--mono)}
 .passo>p{margin:0 0 6px;font-size:13px;color:var(--mut)}
+.lsec{margin:6px 0 10px;padding-left:18px;font-size:14px}.lsec li{margin:3px 0}
+.perg{border:1px solid var(--line);border-radius:10px;padding:9px 11px;margin:6px 0;background:var(--pan)}
+.perg summary{cursor:pointer;font-weight:600;font-size:14px}.perg p{margin:8px 0 0;font-size:14px}
 .revinfo{font-size:13px;padding:9px 11px;border-radius:10px;background:var(--pan);border:1px solid var(--line)}
 </style>
 <div id="lista" hidden style="display:flex;flex-direction:column;gap:14px"><div class="filt" id="filt">
@@ -507,6 +510,12 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
   <h2>Previsão de término</h2>
   <p id="prev"></p>
   <details><summary>Ver o cronograma dos próximos dias</summary><ol id="crono"></ol></details>
+</div>
+<div class="pan plano">
+  <h2>Backup do progresso</h2>
+  <p class="mut" style="font-size:13px">O progresso fica guardado neste navegador. Baixe um backup de vez em quando e use "Restaurar" se trocar de aparelho ou limpar os dados.</p>
+  <div class="linha"><button class="btn pri" id="bkExp" type="button">Baixar backup</button><button class="btn" id="bkImp" type="button">Restaurar backup</button><input type="file" id="bkArq" accept="application/json,.json" hidden></div>
+  <p class="mut" id="bkTxt" style="font-size:13px"></p>
 </div>
 </section>
 
@@ -640,6 +649,7 @@ nav button[aria-current=page]{color:var(--cy);background:rgba(59,227,255,.1);box
   <button data-v="indic"><svg viewBox="0 0 24 24"><path d="M12 3l2.6 5.5 6 .8-4.4 4.1 1.1 5.9L12 16.4 6.7 19.3l1.1-5.9L3.4 9.3l6-.8z"/></svg>Indicações</button>
 </div></nav>
 
+<script src="estudos.js"></script>
 <script>
 /* ---------- conta e sincronização (Supabase) ---------- */
 (()=>{
@@ -951,6 +961,9 @@ function aviso(t){const a=document.getElementById('aviso');a.textContent=t||'';a
 
 /* ---------- montagem ---------- */
 const $=s=>document.querySelector(s);
+function livroPasso(id){const sec=(AULA_SEC[id]||[]).map(k=>LIVRO_SEC[k]).filter(Boolean);if(!sec.length)return '';
+  return '<div class="passo livro"><h4><i>4</i>Conferir com o livro</h4><p>O tema desta aula aparece em <i>'+LIVRO_TIT+'</i>:</p><ul class="lsec">'+sec.map(x=>'<li><b>'+esc(x.t)+'</b> <span class="mut">p. '+x.p+'</span></li>').join('')+'</ul>'
+  +'<p>Responda de cabeça, depois toque na pergunta para conferir.</p>'+pergAula(id).map(q=>'<details class="perg"><summary>'+esc(q.q)+'</summary><p>'+esc(q.r)+' <span class="mut">(p. '+q.p+')</span></p></details>').join('')+'</div>'}
 function monta(){
   let h='';
   FASES.forEach(([f,l],i)=>{
@@ -967,7 +980,8 @@ function monta(){
       +'<label class="t">Ideia central<textarea class="r1"></textarea></label><label class="t">O que me marcou<textarea class="r2"></textarea></label><label class="t">O que vou aplicar<textarea class="r3"></textarea></label><label class="t">Explique em uma frase, como se fosse para uma criança<textarea class="r4"></textarea></label>'
       +'<div class="linha"><label><input type="checkbox" class="sum"> Resumo feito</label></div>'
       +'<div class="linha"><button class="btn copiar">Copiar nota para o Obsidian</button><button class="btn baixar" hidden>Baixar .md</button><span class="mut ok" style="font-size:12px"></span></div><textarea class="md" readonly></textarea></div>'
-      +'<div class="passo"><h4><i>4</i>Revisar</h4><div class="revinfo"></div></div>'
+      +livroPasso(id)
+      +'<div class="passo"><h4><i>'+(AULA_SEC[id]?5:4)+'</i>Revisar</h4><div class="revinfo"></div></div>'
       +'</div></details>'});
     h+='</section>'});
   $('#trilha').innerHTML=h;
@@ -1046,7 +1060,7 @@ function plano(){
     $('#dTxt').textContent=ok>=alvo?'Desafio cumprido: +100 XP garantidos nesta semana.':'Bata a meta em '+alvo+' dias desta semana para ganhar +100 XP. Faltam '+(alvo-ok)+'.'; }
   { const due=ORD.filter(id=>{const r=revDue(id);return r&&r<=hj});
     $('#rCont').textContent=due.length?due.length+(due.length>1?' pendentes':' pendente'):'';
-    if(due.length)$('#revs').innerHTML=due.slice(0,5).map(id=>{const x=S[id],txt=x.r4||x.r1||x.r2||'(resumo em branco: abra as anotações e complete)';return '<div class="rev" data-id="'+id+'"><small>REVISÃO '+((x.rev||0)+1)+' DE 3 · '+esc(A[id].f)+'</small><b>'+esc(A[id].t)+'</b><p>'+esc(txt.slice(0,280))+'</p><div class="acoes"><button class="btn pri revok"'+(pronto?'':' disabled')+'>Revisei ✓</button><button class="btn revab">Abrir anotações</button></div></div>'}).join('');
+    if(due.length)$('#revs').innerHTML=due.slice(0,5).map(id=>{const x=S[id],txt=x.r4||x.r1||x.r2||'(resumo em branco: abra as anotações e complete)';const pq=pergAula(id),q=pq.length?pq[(x.rev||0)%pq.length]:null;return '<div class="rev" data-id="'+id+'"><small>REVISÃO '+((x.rev||0)+1)+' DE 3 · '+esc(A[id].f)+'</small><b>'+esc(A[id].t)+'</b><p>'+esc(txt.slice(0,280))+'</p>'+(q?'<details class="perg"><summary>Pergunta do livro: '+esc(q.q)+'</summary><p>'+esc(q.r)+' <span class="mut">(p. '+q.p+')</span></p></details>':'')+'<div class="acoes"><button class="btn pri revok"'+(pronto?'':' disabled')+'>Revisei ✓</button><button class="btn revab">Abrir anotações</button></div></div>'}).join('');
     else{let nx=null;ORD.forEach(id=>{const r=revDue(id);if(r&&(!nx||r<nx[1]))nx=[id,r]});
       $('#revs').innerHTML='<p class="vazio">'+(nx?'Nenhuma revisão para hoje. Próxima: '+esc(A[nx[0]].t)+' em '+dBr(nx[1])+'.':'Cada resumo que você fizer volta aqui depois de 1, 7 e 30 dias, para você relembrar sem olhar. É a forma mais eficaz de não esquecer o que estudou.')+'</p>'} }
   $('#dica').textContent=DICAS[Math.floor(agora.getTime()/864e5)%DICAS.length];
@@ -1325,6 +1339,19 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
   $('#instOk').addEventListener('click',()=>{if(ev){ev.prompt();ev.userChoice.finally(()=>{box.hidden=true})}});
   $('#instNo').addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('cp1-inst','no')}catch(x){}});
   window.addEventListener('appinstalled',()=>{box.hidden=true;toast('App instalado!')});})();
+/* ---------- backup ---------- */
+$('#bkExp').addEventListener('click',()=>{const dados=JSON.stringify({app:'trilha',v:1,em:new Date().toISOString(),S,LOG,CFG,LIV,FLM,CAP});const nome='trilha-backup-'+hoje()+'.json';
+  if(baixar){baixar.save({filename:nome,data:dados}).then(()=>{$('#bkTxt').textContent='Backup salvo.'},()=>{$('#bkTxt').textContent='O download não foi concluído.'});return}
+  const u=URL.createObjectURL(new Blob([dados],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1000);$('#bkTxt').textContent='Backup baixado: '+nome});
+$('#bkImp').addEventListener('click',()=>$('#bkArq').click());
+$('#bkArq').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;const rd=new FileReader();
+  rd.onload=()=>{let j;try{j=JSON.parse(rd.result)}catch(x){j=null}if(!j||j.app!=='trilha'||!j.S){$('#bkTxt').textContent='Este arquivo não é um backup da Trilha.';return}
+    if(!confirm('Restaurar o backup de '+(j.em?new Date(j.em).toLocaleDateString('pt-BR'):'data desconhecida')+'? O progresso atual deste aparelho será substituído.'))return;
+    ORD.forEach(id=>{S[id]=Object.assign(vazio(),j.S[id]||{})});LOG=j.LOG&&j.LOG.d?{d:j.LOG.d,p:j.LOG.p||{},r:j.LOG.r||{}}:{d:{},p:{},r:{}};if(j.CFG)CFG=cfgOk(j.CFG);LIV=j.LIV||{};FLM=j.FLM||{};CAP=j.CAP||{};
+    salvaLocal();
+    if(db){ORD.forEach(gAula);gLog();gCfg();Object.keys(LIV).forEach(gLiv);Object.keys(CAP).forEach(gCap)}
+    tudo();plano();$('#bkTxt').textContent='Backup restaurado.';toast('Backup restaurado')};
+  rd.readAsText(f)});
 /* ---------- início ---------- */
 function libera(){if(pronto)return;pronto=true;document.querySelectorAll('main input,main textarea,main button,main select').forEach(e=>e.disabled=false);sinc()}
 monta();tudo();sinc();aba('consc');
