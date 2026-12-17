@@ -2,24 +2,36 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#060a13">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Trilha">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <title>Trilha — Caminho das Palestras 1</title>
-<meta name="claude:search" content="Painel de estudo gamificado, com visual futurista escuro, para o curso Caminho das Palestras 1. Abre num painel de Consciência com um mapa de luz em forma de constelação, índice simbólico de expansão, estágios, recarga do caminho com previsão de término e dimensões. Tem também as abas Hoje, com anel da meta diária, horário da sessão, missões, revisões espaçadas, desafio semanal, dica de método, XP e mapa de constância; Trilha, com as 80 aulas por bloco, ponto onde a pessoa parou e resumo de cada aula que vira nota para o Obsidian; Plano, com meta diária, cronograma e previsão de término; e Livros por tema. Inclui uma aba de livros e filmes indicados para marcar como lidos e assistidos. Parecido com um rastreador de hábitos ou controlador de rotina.">
+<meta name="claude:search" content="Painel de estudo gamificado, com visual futurista escuro, para o curso Caminho das Palestras 1. Abre num painel de Consciência com um mapa de luz em forma de constelação, índice simbólico de expansão, estágios, recarga do caminho com previsão de término e dimensões. Tem também as abas Hoje, com anel da meta diária, horário da sessão, missões, revisões espaçadas, desafio semanal, dica de método, XP e mapa de constância; Trilha, com as 80 aulas por bloco, ponto onde a pessoa parou e resumo de cada aula que vira nota para o Obsidian; Plano, com meta diária, cronograma e previsão de término; e Livros por tema. Inclui uma aba de livros e filmes indicados para marcar como lidos e assistidos. Funciona bem no celular. Parecido com um rastreador de hábitos ou controlador de rotina.">
 <style>
 /* Painel de controle: tema único escuro, painéis com borda fina, um anel luminoso da meta do dia como peça central, navegação por abas na base */
 :root{--bg:#060a13;--pan:#0b1221;--pan2:#101a2e;--line:#1c2944;--ink:#e9eefb;--mut:#8090b4;--cy:#3be3ff;--vi:#9d7bff;--am:#ffb648;--disp:"Chakra Petch",ui-sans-serif,system-ui,sans-serif;--body:"IBM Plex Sans",ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;--mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;color-scheme:dark}
 *{box-sizing:border-box}
 html{background:var(--bg)}
 body{margin:0;color:var(--ink);font:15px/1.5 var(--body);background:var(--bg);background-image:linear-gradient(rgba(59,227,255,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(59,227,255,.035) 1px,transparent 1px);background-size:32px 32px}
-main{max-width:780px;margin:0 auto;padding:16px 16px 104px;display:flex;flex-direction:column;gap:14px}
+main{max-width:780px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) 104px max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;gap:14px}
 .view{display:flex;flex-direction:column;gap:14px}
 h1,h2{font-family:var(--disp);font-weight:700;margin:0;text-wrap:balance}
 h2{font-size:15px;letter-spacing:.1em;text-transform:uppercase}
 button,input,textarea,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--cy);outline-offset:2px}
 [hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+@media (pointer:coarse){input,select,textarea{font-size:16px!important}button,a,label{touch-action:manipulation}}
+#inst{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:12px 14px;border:1px solid var(--vi);border-radius:14px;background:rgba(157,123,255,.1);font-size:13px}
+#inst b{display:block;font:600 14px var(--disp);color:var(--ink)}
 .pan{background:linear-gradient(180deg,var(--pan2),var(--pan));border:1px solid var(--line);border-radius:16px;padding:16px}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid var(--line);background:var(--pan2);border-radius:10px;padding:9px 16px;cursor:pointer;text-decoration:none;color:var(--ink);font:600 13px var(--disp);letter-spacing:.06em;text-transform:uppercase}
 .btn:hover{border-color:var(--cy)}
@@ -57,6 +69,7 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
   <div class="lvl"><b id="nivelC">NV 1</b><span id="rank"></span></div>
 </header>
 <div id="aviso"></div>
+<div id="inst" hidden><div><b>Instale o app no celular</b><span id="instTx"></span></div><div style="display:flex;gap:6px"><button class="btn pri" id="instOk" type="button" hidden>Instalar</button><button class="btn" id="instNo" type="button">Agora não</button></div></div>
 
 <section class="view" id="v-consc">
 <style>
@@ -347,7 +360,7 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 .toglista{align-self:center}
 #sala{position:fixed;inset:0;z-index:15;background:var(--bg);overflow-y:auto;display:none}
 #sala.on{display:block}
-#sala .in{max-width:780px;margin:0 auto;padding:14px 16px 110px;display:flex;flex-direction:column;gap:14px}
+#sala .in{max-width:780px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 110px;display:flex;flex-direction:column;gap:14px}
 #sala .top2{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #sala .top2 small{font:600 11px var(--disp);letter-spacing:.18em;color:var(--cy)}
 #sala h3{margin:2px 0 0;font:700 clamp(21px,6vw,28px)/1.12 var(--disp);text-wrap:balance}
@@ -941,7 +954,7 @@ function curso(){
   document.querySelectorAll('#niveis .shelf').forEach(e=>{if(keep[e.id])e.scrollLeft=keep[e.id]});
 }
 const gFlm=()=>grava('flm','meta/filmes',()=>({f:FLM}));
-function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
+function toast(t){try{navigator.vibrate&&navigator.vibrate(12)}catch(x){}const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),2200)}
 function filtra(){let n=0;FASES.forEach(([f,l],i)=>{let v=0;l.forEach(([id])=>{const el=document.getElementById('a'+id),ok=FIL==='all'||el.dataset.st===FIL;el.hidden=!ok;if(ok)v++});document.getElementById('f'+i).hidden=!v;n+=v});$('#filtVazio').hidden=!!n}
 function livros(){
   const l=Object.entries(LIV).filter(([,v])=>v).sort((a,b)=>(a[1].t||0)-(b[1].t||0)),ativo=document.activeElement;
@@ -1050,6 +1063,13 @@ $('#lLista').addEventListener('click',e=>{const q=e.target.closest('button.rd');
 const TIT={consc:'Consciência',hoje:'Painel de hoje',trilha:'Trilha de aulas',plano:'Plano de estudo',livros:'Livros por tema',indic:'Indicações do Hélio'};
 function aba(n){fechaF();if(n!=='trilha')fechaSala();if(!TIT[n])n='consc';document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+n);document.querySelectorAll('nav button').forEach(b=>{if(b.dataset.v===n)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')});$('#tit').textContent=TIT[n];if(n==='consc')setTimeout(desenha,0);else cancelAnimationFrame(CV.raf);try{localStorage.setItem('cp1-aba',n)}catch(e){}window.scrollTo(0,0)}
 document.querySelector('nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b)aba(b.dataset.v)});
+(function(){const sa=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(sa||!/github\.io$/.test(location.hostname))return;let no=false;try{no=localStorage.getItem('cp1-inst')==='no'}catch(x){}if(no)return;
+  const box=$('#inst'),ios=/iphone|ipad|ipod/i.test(navigator.userAgent);let ev=null;
+  if(ios){$('#instTx').textContent='No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”.';box.hidden=false}
+  else{$('#instTx').textContent='Abre em tela cheia, com ícone próprio, e funciona sem internet.';window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#instOk').hidden=false;box.hidden=false});setTimeout(()=>{if(!ev){$('#instTx').textContent='No Chrome, abra o menu ⋮ e toque em “Instalar app” ou “Adicionar à tela inicial”.';box.hidden=false}},2500)}
+  $('#instOk').addEventListener('click',()=>{if(ev){ev.prompt();ev.userChoice.finally(()=>{box.hidden=true})}});
+  $('#instNo').addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('cp1-inst','no')}catch(x){}});
+  window.addEventListener('appinstalled',()=>{box.hidden=true;toast('App instalado!')});})();
 /* ---------- início ---------- */
 function libera(){if(pronto)return;pronto=true;document.querySelectorAll('main input,main textarea,main button,main select').forEach(e=>e.disabled=false);sinc()}
 monta();tudo();sinc();aba('consc');
@@ -1075,5 +1095,6 @@ monta();tudo();sinc();aba('consc');
   d.doc('meta/log').onSnapshot(s=>{const q=fila.log;if(s.exists&&!(q&&(q.busy||q.again))){const v=s.data();if(v&&v.d)LOG={d:Object.assign({},v.d),p:Object.assign({},v.p||{}),r:Object.assign({},v.r||{})}}resumo()},()=>{});
 })();
 </script>
+<script>if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));</script>
 </body>
 </html>
