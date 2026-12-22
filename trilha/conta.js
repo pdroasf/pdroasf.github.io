@@ -240,7 +240,7 @@ function inicia(){
   if(!uid&&!get('trilha-semconta')&&!/type=recovery/.test(location.hash))abre('entrar')
   loadLib().then(c=>{if(!c&&obrig)el('lgOff').hidden=false});
 }
-window.trilhaSync.pinta=pinta;
+window.trilhaSync.pinta=pinta;window.trilhaSync.uid=uid;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
 })();
 

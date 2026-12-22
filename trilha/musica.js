@@ -1,8 +1,13 @@
-/* Música da subida: só o começo instrumental, em volta contínua. Toca o arquivo que a pessoa escolheu, guardado
-   só no aparelho dela, ou o player oficial do YouTube. */
+/* Música da subida: só o começo instrumental, em volta contínua. Ordem: o arquivo escolhido neste aparelho,
+   o trecho cifrado, se a conta da pessoa tem a chave, e, sem nenhum dos dois, o player oficial do YouTube. */
 const Musica = (() => {
   const M = { id: 'e181cCI3VW4', ini: 0, fim: 29 };
-  let yt = null, ok = false, quer = false, falhou = false, ouve = () => {}, tm = 0, tv = 0, au = null, url = '', aviso = '', lugar = null, criou = false;
+  let yt = null, ok = false, quer = false, falhou = false, ouve = () => {}, tm = 0, tv = 0, tem = false, pronto = false, url = '', aviso = '', lugar = null, criou = false;
+  /* um tocador só, do começo ao fim: o iPhone libera o som por elemento, no primeiro toque */
+  const som = new Audio(), MUDO = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
+  som.loop = true; som.preload = 'auto'; som.onplaying = () => { if (!tem) return; if (quer) { ouve(true); pinta(); } else som.pause(); }; som.onpause = () => { if (tem) pinta(); };
+  const lembra = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { /* sem armazenamento */ } return null; };
+  const convite = /^#m=([\w-]{20,})$/.exec(location.hash); if (convite) { lembra('trilha-convite', convite[1]); try { history.replaceState(null, '', location.pathname); } catch (e) { /* só enfeite */ } }
   const el = (i) => document.getElementById(i), cartao = (v) => el('musica').classList.toggle('ver', v);
   const est = () => { try { return yt.getPlayerState(); } catch (e) { return -1; } };
   function falha() { if (falhou) return; falhou = true; clearTimeout(tm); clearInterval(tv); cartao(false); ouve(false); }
@@ -17,7 +22,30 @@ const Musica = (() => {
   }
   function prepara(f) {
     ouve = f; el('musicaX').onclick = desiste;
-    Promise.race([guarda('readonly', (o) => o.get('m')), new Promise((x) => setTimeout(x, 2500))]).then((v) => { if (v) monta(v); }).catch(() => { /* sem arquivo: segue o YouTube */ }).then(() => { pinta(); if (!au) youtube(); else if (quer) toca(); });
+    /* se o aparelho recusou o som, o próximo toque na tela resolve */
+    document.addEventListener('click', () => { if (quer && tem && som.paused) som.play().catch(() => { /* fica para o próximo toque */ }); }, true);
+    const ate = (p, ms) => Promise.race([p, new Promise((x) => setTimeout(x, ms))]).catch(() => null);
+    (async () => {
+      const m = await ate(guarda('readonly', (o) => o.get('m')), 2500); if (m && !lembra('trilha-convite')) { monta(m, 'audio/wav'); return; }
+      if (lembra('trilha-yt') && !lembra('trilha-convite')) return;
+      const c = await ate(daConta(), 9000); if (c) monta(c.dados, c.tipo);
+    })().then(() => { pronto = true; pinta(); if (!tem) youtube(); if (quer) toca(); });
+  }
+  /* subida.bin é um trecho cifrado: só toca para quem tem a chave. Ela chega por um link pessoal e fica na conta
+     de quem abriu, para valer também nos outros aparelhos */
+  async function daConta() {
+    const id = window.trilhaSync && window.trilhaSync.uid; if (!id) return null;
+    const link = lembra('trilha-convite'), guardado = await guarda('readonly', (o) => o.get('c')).catch(() => null);
+    if (!link && guardado && guardado.id === id) return guardado;
+    const d = await window.claude.use('db'), doc = d.doc('meta/musica');
+    const k = link || await new Promise((sim) => doc.onSnapshot((s) => sim(s.exists ? s.data().k : null))); if (!k) return null;
+    const r = await fetch('subida.bin'); if (!r.ok) return null; const b = await r.arrayBuffer();
+    let dados; try {
+      const chave = await crypto.subtle.importKey('raw', Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
+      dados = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, chave, b.slice(12));
+    } catch (e) { if (link) { lembra('trilha-convite', null); aviso = 'Esse link de música não é válido.'; } return null; }
+    if (link) { doc.set({ k }); lembra('trilha-convite', null); lembra('trilha-yt', null); await guarda('readwrite', (o) => o.delete('m')).catch(() => null); }
+    const v = { id, tipo: 'audio/mpeg', dados }; await guarda('readwrite', (o) => o.put(v, 'c')).catch(() => null); return v;
   }
   /* a música da pessoa fica no IndexedDB deste aparelho e nunca é enviada */
   function guarda(modo, faz) {
@@ -26,11 +54,8 @@ const Musica = (() => {
       b.onsuccess = () => { const t = b.result.transaction('m', modo), q = faz(t.objectStore('m')); t.oncomplete = () => { b.result.close(); sim(q.result); }; t.onerror = t.onabort = () => { b.result.close(); nao(t.error); }; };
     });
   }
-  function monta(wav) {
-    solta(); url = URL.createObjectURL(new Blob([wav], { type: 'audio/wav' }));
-    au = new Audio(url); au.loop = true; au.preload = 'auto'; au.onplaying = () => { if (quer) { ouve(true); pinta(); } else au.pause(); }; au.onpause = pinta;
-  }
-  function solta() { if (au) { au.onplaying = au.onpause = null; au.pause(); au = null; } if (url) URL.revokeObjectURL(url); url = ''; }
+  function monta(dados, tipo) { solta(); url = URL.createObjectURL(new Blob([dados], { type: tipo })); som.src = url; tem = true; }
+  function solta() { tem = false; som.pause(); if (url) URL.revokeObjectURL(url); url = ''; }
   /* recorta os primeiros segundos, com entrada e saída suaves já gravadas, porque o iPhone não deixa o site mudar o volume */
   function recorta(b) {
     const R = b.sampleRate, n = Math.min(b.length, Math.round(M.fim * R)), v = new DataView(new ArrayBuffer(44 + n * 4)), tx = (p, t) => { for (let i = 0; i < t.length; i++) v.setUint8(p + i, t.charCodeAt(i)); };
@@ -44,23 +69,23 @@ const Musica = (() => {
     try {
       const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, dados = await arq.arrayBuffer();
       const wav = recorta(await new Promise((s, n) => { const p = new C(2, 1, 44100).decodeAudioData(dados, s, n); if (p && p.catch) p.catch(n); }));
-      const tocava = quer; para(); monta(wav); aviso = 'A sua música já é a da subida.';
+      const tocava = quer; para(); monta(wav, 'audio/wav'); lembra('trilha-yt', null); aviso = 'A sua música já é a da subida.';
       try { await guarda('readwrite', (o) => o.put(wav, 'm')); } catch (e) { aviso = 'A música toca agora, mas não coube na memória do aparelho. Será preciso escolher de novo na próxima vez.'; }
       if (tocava) toca();
     } catch (e) { aviso = 'Não consegui abrir esse arquivo. Tente um MP3 ou M4A.'; }
     pinta();
   }
   async function larga() {
-    const tocava = quer; para(); solta(); aviso = '';
+    const tocava = quer; para(); solta(); aviso = ''; lembra('trilha-yt', '1');
     try { await guarda('readwrite', (o) => o.delete('m')); } catch (e) { /* nada guardado */ }
     youtube(); if (tocava) toca(); pinta();
   }
   function pinta() {
     if (!lugar) return; lugar.textContent = '';
-    const p = document.createElement('p'); p.setAttribute('role', 'status'); p.textContent = aviso || (au ? 'Tocando a sua música, sem anúncio.' : 'Hoje toca pelo YouTube, que pode pôr anúncio. Escolha o arquivo da música e ela toca sem anúncio. O arquivo fica só neste aparelho.');
+    const p = document.createElement('p'); p.setAttribute('role', 'status'); p.textContent = aviso || (tem ? 'Tocando a sua música, sem anúncio.' : 'Hoje toca pelo YouTube, que pode pôr anúncio. Escolha o arquivo da música e ela toca sem anúncio. O arquivo fica só neste aparelho.');
     const i = document.createElement('input'); i.type = 'file'; i.accept = 'audio/*,.mp3,.m4a,.wav'; i.id = 'musArq'; i.hidden = true; i.onchange = () => { if (i.files[0]) usa(i.files[0]); };
     const bt = (t, f) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = t; b.onclick = f; return b; };
-    lugar.append(p, i, bt(au ? 'Trocar música' : 'Escolher música', () => i.click())); if (au && au.paused) lugar.append(bt('Ouvir agora', toca)); if (au) lugar.append(bt('Voltar ao YouTube', larga));
+    lugar.append(p, i, bt(tem ? 'Trocar música' : 'Escolher música', () => i.click())); if (tem && som.paused) lugar.append(bt('Ouvir agora', toca)); if (tem) lugar.append(bt('Voltar ao YouTube', larga));
   }
   function painel(e) { lugar = e; if (e) pinta(); }
   function youtube() {
@@ -73,14 +98,15 @@ const Musica = (() => {
   }
   function toca() {
     quer = true;
-    if (au) { clearTimeout(tm); clearInterval(tv); const a = au.play(); if (a && a.catch) a.catch(() => { if (quer) ouve(false); }); return; }
-    if (falhou) { ouve(false); return; }
+    if (!pronto && !tem) { som.src = MUDO; som.play().catch(() => { /* o próximo toque resolve */ }); return; }
+    if (tem) { clearTimeout(tm); clearInterval(tv); const a = som.play(); if (a && a.catch) a.catch(() => { if (quer) ouve(false); }); return; }
+    som.pause(); if (falhou) { ouve(false); return; }
     clearTimeout(tm); clearInterval(tv); tv = setInterval(volta, 200);
     if (!ok) { tm = setTimeout(falha, 8000); return; }
     try { yt.unMute(); yt.playVideo(); } catch (e) { falha(); return; }
     /* o iPhone às vezes só libera o som com um toque no próprio vídeo */
     tm = setTimeout(() => { const s = est(); if (quer && s !== 1 && s !== 3) { cartao(true); tm = setTimeout(desiste, 20000); } }, 2500);
   }
-  function para() { quer = false; clearTimeout(tm); clearInterval(tv); cartao(false); if (au) au.pause(); try { if (ok) yt.pauseVideo(); } catch (e) { /* nada a parar */ } }
+  function para() { quer = false; clearTimeout(tm); clearInterval(tv); cartao(false); som.pause(); try { if (ok) yt.pauseVideo(); } catch (e) { /* nada a parar */ } }
   return { prepara, toca, para, painel };
 })();
