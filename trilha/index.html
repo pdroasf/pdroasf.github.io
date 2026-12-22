@@ -52,6 +52,11 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #conta{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:12px;margin:6px 0 0}
 #conta .btn{padding:6px 12px;font-size:11px}
+#dicaInst{position:fixed;inset:0;z-index:31;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.78);backdrop-filter:blur(4px)}
+#dicaInst.on{display:flex}#dicaInst [hidden]{display:none}
+#dicaInst .box{width:100%;max-width:400px;background:var(--pan2);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px}
+#dicaInst h3{margin:0;font:700 19px/1.2 var(--disp)}#dicaInst p{margin:0;font-size:13px;color:var(--mut)}
+#dicaInst ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}#dicaInst .acoes{display:flex;gap:8px;flex-wrap:wrap}
 #login{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.78);backdrop-filter:blur(4px)}
 #login.on{display:flex}
 #login [hidden]{display:none}
@@ -624,6 +629,12 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 <button type="button" class="lk" id="lgEsq">Esqueci a senha</button>
 <button type="button" class="lk" id="lgOff" hidden>Sem internet agora? Continuar sem conta neste aparelho</button>
 </div></div>
+<div id="dicaInst" role="dialog" aria-modal="true" aria-labelledby="diT"><div class="box">
+<h3 id="diT">Deixe a Trilha na tela inicial</h3>
+<p>Assim ela abre como um aplicativo, em tela cheia, com ícone próprio, sem precisar digitar o endereço.</p>
+<ol id="diPassos"></ol>
+<div class="acoes"><button type="button" class="btn pri" id="diOk" hidden>Instalar agora</button><button type="button" class="btn" id="diX">Entendi</button></div>
+</div></div>
 
 <style>
 nav{position:fixed;left:0;right:0;bottom:0;z-index:5;display:flex;justify-content:center;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--bg) 45%)}
@@ -800,7 +811,7 @@ window.addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&real)sync()});
 
 /* ---------- entrar, criar conta, sair ---------- */
-function entra(user){put('trilha-uid',user.id);put('trilha-email',user.email||'');recarrega()}
+function entra(user){put('trilha-dica-inst','1');put('trilha-uid',user.id);put('trilha-email',user.email||'');recarrega()}
 let ouvindo=false,recupera=false;
 function ouveAuth(){
   if(ouvindo||!sb)return;ouvindo=true;
@@ -1341,6 +1352,19 @@ document.querySelector('nav').addEventListener('click',e=>{const b=e.target.clos
   $('#instOk').addEventListener('click',()=>{if(ev){ev.prompt();ev.userChoice.finally(()=>{box.hidden=true})}});
   $('#instNo').addEventListener('click',()=>{box.hidden=true;try{localStorage.setItem('cp1-inst','no')}catch(x){}});
   window.addEventListener('appinstalled',()=>{box.hidden=true;toast('App instalado!')});})();
+/* logo depois de entrar: como salvar na tela inicial */
+(function(){let quer=false;try{quer=localStorage.getItem('trilha-dica-inst')==='1';localStorage.removeItem('trilha-dica-inst')}catch(x){}
+  const sa=window.matchMedia&&matchMedia('(display-mode: standalone)').matches||navigator.standalone;if(!quer||sa)return;
+  const ua=navigator.userAgent,ios=/iphone|ipad|ipod/i.test(ua)||(/macintosh/i.test(ua)&&navigator.maxTouchPoints>1),and=/android/i.test(ua);let ev=null;
+  const P=ios?['Abra este site no <b>Safari</b> (no Chrome do iPhone também funciona).','Toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima), na barra de baixo ou ao lado do endereço.','Role as opções e toque em <b>“Adicionar à Tela de Início”</b>.','Toque em <b>Adicionar</b>. O ícone da Trilha aparece na tela inicial.']
+    :and?['No <b>Chrome</b>, toque no menu <b>⋮</b> (três pontinhos, no canto de cima).','Toque em <b>“Instalar app”</b> ou <b>“Adicionar à tela inicial”</b>.','Confirme em <b>Instalar</b>. O ícone da Trilha aparece na tela inicial.']
+    :['No <b>Chrome</b> ou no <b>Edge</b>, clique no ícone de instalar no fim da barra de endereço (um monitor com seta).','Ou abra o menu <b>⋮</b> e escolha <b>“Instalar Trilha”</b> (no Edge: Aplicativos → Instalar este site como aplicativo).','Pronto: a Trilha abre numa janela própria e ganha atalho no computador.'];
+  $('#diPassos').innerHTML=P.map(x=>'<li>'+x+'</li>').join('');
+  window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();ev=e;$('#diOk').hidden=false});
+  const fecha=()=>$('#dicaInst').classList.remove('on');
+  $('#diX').addEventListener('click',fecha);$('#dicaInst').addEventListener('click',e=>{if(e.target.id==='dicaInst')fecha()});
+  $('#diOk').addEventListener('click',()=>{if(ev){ev.prompt();ev.userChoice.finally(fecha)}});
+  setTimeout(()=>$('#dicaInst').classList.add('on'),600)})();
 /* ---------- início ---------- */
 function libera(){if(pronto)return;pronto=true;document.querySelectorAll('main input,main textarea,main button,main select').forEach(e=>e.disabled=false);sinc()}
 monta();tudo();sinc();aba('consc');
