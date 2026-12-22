@@ -307,7 +307,7 @@ class Component extends DCLogic {
   }
   tocaSom(on) {
     if (on) Musica.toca(); else Musica.para();
-    if (this.ac || this.monta()) { this.ac.resume(); this.sai.gain.setTargetAtTime(on ? 0.7 : 0, this.ac.currentTime, on ? 0.6 : 0.2); }
+    if (this.ac || this.monta()) { this.ac.resume(); this.sai.gain.setTargetAtTime(on ? 0.3 : 0, this.ac.currentTime, on ? 0.6 : 0.2); }
     this.setState({ som: on });
   }
   fundo(musica) { this.semMusica = !musica; if (this.base) this.base.gain.setTargetAtTime(musica ? 0 : 1, this.ac.currentTime, 1.2); }
