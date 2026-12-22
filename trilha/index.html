@@ -57,6 +57,11 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 #dicaInst .box{width:100%;max-width:400px;background:var(--pan2);border:1px solid var(--line);border-radius:18px;padding:20px;display:grid;gap:12px}
 #dicaInst h3{margin:0;font:700 19px/1.2 var(--disp)}#dicaInst p{margin:0;font-size:13px;color:var(--mut)}
 #dicaInst ol{margin:0;padding-left:20px;display:grid;gap:8px;font-size:14px}#dicaInst .acoes{display:flex;gap:8px;flex-wrap:wrap}
+#musica{position:fixed;left:-9999px;top:0;width:200px;height:113px;pointer-events:none;opacity:0}
+#musica.ver{position:static;opacity:1;pointer-events:auto;border-radius:12px;overflow:hidden;margin:0 auto}
+#bemVindo{position:fixed;inset:0;z-index:32;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.9);backdrop-filter:blur(6px)}
+#bemVindo .box{width:100%;max-width:400px;background:var(--pan2);border:1px solid var(--line);border-radius:18px;padding:22px;display:grid;gap:14px;text-align:center}
+#bemVindo h3{margin:0;font:700 20px/1.25 var(--disp)}#bemVindo p{margin:0;font-size:14px;color:var(--mut)}#bemVindo .acoes{display:flex;justify-content:center}
 #login{position:fixed;inset:0;z-index:30;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,6,12,.78);backdrop-filter:blur(4px)}
 #login.on{display:flex}
 #login [hidden]{display:none}
@@ -811,7 +816,30 @@ window.addEventListener('online',()=>sync());
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&real)sync()});
 
 /* ---------- entrar, criar conta, sair ---------- */
-function entra(user){put('trilha-dica-inst','1');put('trilha-uid',user.id);put('trilha-email',user.email||'');recarrega()}
+/* música de entrada: só o começo instrumental, pelo player oficial do YouTube */
+const MUSICA={id:'e181cCI3VW4',ini:0,fim:20};
+let yt=null,ytOk=false;
+function preparaMusica(){
+  if(yt||!MUSICA.id)return;
+  const box=document.createElement('div');box.id='musica';box.innerHTML='<div id="ytPl"></div>';document.body.appendChild(box);
+  const cria=()=>{try{yt=new YT.Player('ytPl',{width:200,height:113,videoId:MUSICA.id,playerVars:{start:MUSICA.ini,end:MUSICA.fim,controls:0,playsinline:1,rel:0,modestbranding:1,disablekb:1},events:{onReady:()=>{ytOk=true}}})}catch(e){}};
+  if(window.YT&&YT.Player)cria();else{const prev=window.onYouTubeIframeAPIReady;window.onYouTubeIframeAPIReady=()=>{prev&&prev();cria()};const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';s.async=true;document.head.appendChild(s)}
+}
+function tocaMusica(){if(!ytOk)return;try{yt.seekTo(MUSICA.ini,true);yt.unMute();yt.setVolume(85);yt.playVideo()}catch(e){}}
+function paraMusica(){try{ytOk&&yt.pauseVideo()}catch(e){}}
+const tocando=()=>{try{const st=yt.getPlayerState();return st===1||st===3}catch(e){return false}};
+function boasVindas(user){
+  const nome=nomeConta(user.email||'')||'';
+  const w=document.createElement('div');w.id='bemVindo';w.innerHTML='<div class="box"><h3>Boas-vindas à sua Trilha'+(nome?', '+nome.replace(/[<>&"]/g,''):'')+'</h3><p id="bvTx">Preparando o seu caminho…</p><div id="bvPl"></div><div class="acoes"><button type="button" class="btn pri" id="bvOk">Continuar</button></div></div>';
+  document.body.appendChild(w);el('login').classList.remove('on');
+  const vai=()=>{clearInterval(t);paraMusica();recarrega()};el('bvOk').onclick=vai;
+  const m=el('musica');if(m){el('bvPl').appendChild(m);m.classList.add('ver')}
+  let ja=tocando();el('bvTx').textContent=ja?'Respire fundo. Já vamos começar.':'Toque no vídeo para ouvir a música de abertura, ou em Continuar.';
+  const t0=Date.now(),t=setInterval(()=>{let cur=0;try{cur=yt.getCurrentTime()}catch(e){}if(tocando())ja=true;
+    if((ja&&cur>=MUSICA.fim-0.3)||(ja&&!tocando()&&Date.now()-t0>2500)||Date.now()-t0>(MUSICA.fim-MUSICA.ini+25)*1000)vai()},300);
+}
+function entra(user){put('trilha-dica-inst','1');put('trilha-uid',user.id);put('trilha-email',user.email||'');
+  if(yt&&MUSICA.id)boasVindas(user);else recarrega()}
 let ouvindo=false,recupera=false;
 function ouveAuth(){
   if(ouvindo||!sb)return;ouvindo=true;
@@ -861,13 +889,13 @@ async function acao(tipo){
   try{
     const c=await loadLib();if(!c)throw new Error('network');
     if(modo==='nova'){const r=await c.auth.updateUser({password:se});if(r.error)throw r.error;recupera=false;entra(r.data.user);return}
-    if(tipo==='entrar'){const r=await c.auth.signInWithPassword({email:em,password:se});if(r.error)throw r.error;entra(r.data.user);return}
+    if(tipo==='entrar'){tocaMusica();const r=await c.auth.signInWithPassword({email:em,password:se});if(r.error)throw r.error;entra(r.data.user);return}
     if(tipo==='criar'){const r=await c.auth.signUp({email:em,password:se,options:{emailRedirectTo:voltar()}});if(r.error)throw r.error;
       if(r.data.session){entra(r.data.user);return}
       msg('Enviei um link de confirmação para '+em+'. Abra o e-mail, toque no link e depois volte aqui para entrar.')}
     if(tipo==='esq'){const r=await c.auth.resetPasswordForEmail(em,{redirectTo:voltar()});if(r.error)throw r.error;
       msg('Enviei para '+em+' um link para criar uma nova senha.')}
-  }catch(e){msg(erro(e))}
+  }catch(e){paraMusica();msg(erro(e))}
   bts.forEach(b=>b.disabled=false);
 }
 async function sai(){
@@ -892,7 +920,7 @@ function inicia(){
   el('login').addEventListener('click',e=>{if(e.target===el('login')&&!recupera)fecha()});
   if(email)el('lgEmail').value=nomeConta(email);
   el('lgOff').onclick=()=>{put('trilha-semconta','1');obrig=false;el('login').classList.remove('on')};
-  if(!uid&&!get('trilha-semconta')&&!/type=recovery/.test(location.hash))abre('entrar');
+  if(!uid&&!get('trilha-semconta')&&!/type=recovery/.test(location.hash)){abre('entrar');preparaMusica()}
   loadLib().then(c=>{if(!c&&obrig)el('lgOff').hidden=false});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
