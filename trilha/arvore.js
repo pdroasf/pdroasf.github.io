@@ -369,7 +369,19 @@ class Component extends DCLogic {
     return { res: A.r.map((t) => ({ t })), some: s.some, someTx: s.some ? 'Mostrar tudo' : 'Testar a memória', someDica: s.some ? 'Tente lembrar e toque em cada ramo para conferir.' : '', somePoe: () => this.setState({ some: !s.some, vis: {} }),
       mapa: A.m.map((m, i) => { const e = i % 2, ab = !s.some || !!s.vis[i]; return { t: m[0], c: COR7[i % 7], ab, fe: !ab, fo: m.slice(1).map((t) => ({ t })), ml: e ? '55%' : '0', mt: i ? '-34px' : '0', at: (0.25 + i * 0.13).toFixed(2) + 's', sl: e ? 'auto' : '100%', sr: e ? '100%' : 'auto', sd: e ? 'M40 20C24 20 20 4 0 4' : 'M0 20C16 20 20 4 40 4', toca: () => { if (s.some) this.setState({ vis: Object.assign({}, s.vis, { [i]: !s.vis[i] }) }); } }; }) };
   }
-  cartaVals(a, A) { const ab = !!A && this.state.carta === a.id; return { temCarta: !!A, cFec: !!A && !ab, cAb: ab, cAbre: () => { this.sino(392); this.setState({ carta: a.id }); }, cTx: A ? A.c.map((t) => ({ t })) : [], cPe: A ? A.e : '' }; }
+  /* oráculo: cada aula tem um baralho. Só repete depois que todas as cartas saíram; as vistas ficam no aparelho. */
+  baralho(A) { return [...A.o, ...A.f.map(([t, pg]) => ['“' + t + '”', 'Dito na palestra, p. ' + pg + '.']), [A.e, 'Uma pergunta para levar com você.']]; }
+  tira(id, A) {
+    let v = {}; try { v = JSON.parse(localStorage.getItem('cp1-orac') || '{}') || {}; } catch (e) { /* sem armazenamento */ }
+    const n = this.baralho(A).length, atual = this.state.carta && this.state.carta.i; let vis = (v[id] || []).filter((i) => i < n); if (vis.length >= n) vis = vis.slice(-1);
+    const livres = [...Array(n).keys()].filter((i) => !vis.includes(i) && i !== atual), i = livres[Math.floor(Math.random() * livres.length)];
+    v[id] = [...vis, i]; try { localStorage.setItem('cp1-orac', JSON.stringify(v)); } catch (e) { /* sem armazenamento */ }
+    this.sino(330 + 33 * (i % 6)); this.setState({ carta: { id, i, b: !(this.state.carta && this.state.carta.b) } }, () => this.olha('oraculo', 'nearest'));
+  }
+  cartaVals(a, A) {
+    const c = this.state.carta, ab = !!A && !!c && c.id === a.id, m = ab ? this.baralho(A)[c.i] : ['', ''], abre = () => this.tira(a.id, A);
+    return { temCarta: !!A, cFec: !!A && !ab, cAb: ab, cAbre: abre, cMsg: m[0], cCtx: m[1], cCl: ab && c.b ? 'carta b' : 'carta', cVerso: [-17, 0, 17].map((g, i) => ({ rot: 'Carta ' + (i + 1) + ' de 3', tr: 'rotate(' + g + 'deg)', at: i * 0.12 + 's', vai: abre })) };
+  }
   renderVals() {
     const s = this.state, tela = s.tela, abre = (id) => () => this.vai({ tela: 'aula', aula: id });
     const xp = xpDe(s), nv = Math.floor(xp / 250) + 1, seq = s.seq;
