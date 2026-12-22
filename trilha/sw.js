@@ -1,5 +1,5 @@
-const C='trilha-v10';
-const ARQ=['./','./index.html','./painel.html','./conta.js?v=10','./dados.js?v=10','./mini.js?v=10','./loja.js?v=10','./musica.js?v=10','./arvore.js?v=10','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const C='trilha-v11';
+const ARQ=['./','./index.html','./painel.html','./conta.js?v=11','./dados.js?v=11','./mini.js?v=11','./loja.js?v=11','./musica.js?v=11','./arvore.js?v=11','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);

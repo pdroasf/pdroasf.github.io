@@ -1,7 +1,7 @@
-/* Música da subida: só o começo instrumental, em volta contínua. Ordem: o arquivo escolhido neste aparelho,
-   o trecho cifrado, se a conta da pessoa tem a chave, e, sem nenhum dos dois, o player oficial do YouTube. */
+/* Música da subida, em volta contínua. Ordem: o começo do arquivo escolhido neste aparelho,
+   a música cifrada, se a conta da pessoa tem a chave, e, sem nenhum dos dois, o player oficial do YouTube. */
 const Musica = (() => {
-  const M = { id: 'e181cCI3VW4', ini: 0, fim: 29 };
+  const M = { id: 'e181cCI3VW4', ini: 0, fim: 29, versao: 2 };
   let yt = null, ok = false, quer = false, falhou = false, ouve = () => {}, tm = 0, tv = 0, tem = false, pronto = false, url = '', aviso = '', lugar = null, criou = false;
   /* um tocador só, do começo ao fim: o iPhone libera o som por elemento, no primeiro toque */
   const som = new Audio(), MUDO = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
@@ -28,24 +28,24 @@ const Musica = (() => {
     (async () => {
       const m = await ate(guarda('readonly', (o) => o.get('m')), 2500); if (m && !lembra('trilha-convite')) { monta(m, 'audio/wav'); return; }
       if (lembra('trilha-yt') && !lembra('trilha-convite')) return;
-      const c = await ate(daConta(), 9000); if (c) monta(c.dados, c.tipo);
+      const c = await ate(daConta(), 15000); if (c) monta(c.dados, c.tipo);
     })().then(() => { pronto = true; pinta(); if (!tem) youtube(); if (quer) toca(); });
   }
-  /* subida.bin é um trecho cifrado: só toca para quem tem a chave. Ela chega por um link pessoal e fica na conta
+  /* subida.bin é a música cifrada, inteira e em versão de fundo: só toca para quem tem a chave. Ela chega por um link pessoal e fica na conta
      de quem abriu, para valer também nos outros aparelhos */
   async function daConta() {
     const id = window.trilhaSync && window.trilhaSync.uid; if (!id) return null;
     const link = lembra('trilha-convite'), guardado = await guarda('readonly', (o) => o.get('c')).catch(() => null);
-    if (!link && guardado && guardado.id === id) return guardado;
+    if (!link && guardado && guardado.id === id && guardado.n === M.versao) return guardado;
     const d = await window.claude.use('db'), doc = d.doc('meta/musica');
     const k = link || await new Promise((sim) => doc.onSnapshot((s) => sim(s.exists ? s.data().k : null))); if (!k) return null;
-    const r = await fetch('subida.bin'); if (!r.ok) return null; const b = await r.arrayBuffer();
+    const r = await fetch('subida.bin?v=' + M.versao); if (!r.ok) return null; const b = await r.arrayBuffer();
     let dados; try {
       const chave = await crypto.subtle.importKey('raw', Uint8Array.from(atob(k.replace(/-/g, '+').replace(/_/g, '/')), (x) => x.charCodeAt(0)), 'AES-GCM', false, ['decrypt']);
       dados = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, chave, b.slice(12));
     } catch (e) { if (link) { lembra('trilha-convite', null); aviso = 'Esse link de música não é válido.'; } return null; }
     if (link) { doc.set({ k }); lembra('trilha-convite', null); lembra('trilha-yt', null); await guarda('readwrite', (o) => o.delete('m')).catch(() => null); }
-    const v = { id, tipo: 'audio/mpeg', dados }; await guarda('readwrite', (o) => o.put(v, 'c')).catch(() => null); return v;
+    const v = { id, n: M.versao, tipo: 'audio/mpeg', dados }; await guarda('readwrite', (o) => o.put(v, 'c')).catch(() => null); return v;
   }
   /* a música da pessoa fica no IndexedDB deste aparelho e nunca é enviada */
   function guarda(modo, faz) {
