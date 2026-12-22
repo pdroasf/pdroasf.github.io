@@ -94,5 +94,18 @@ const Loja = (() => {
   /* a seta que ensina a tocar na luz some depois de três toques neste aparelho */
   let toques = 0; try { toques = +localStorage.getItem('cp1-luz') || 0; } catch (e) { /* sem armazenamento */ }
   const tocouLuz = () => { toques++; try { localStorage.setItem('cp1-luz', toques); } catch (e) { /* sem armazenamento */ } };
-  return { ensina: () => toques < 3, tocouLuz, foto, marca, nota, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
+  /* backup: um arquivo com todo o progresso, para guardar e restaurar quando quiser */
+  const backup = () => JSON.stringify({ app: 'trilha', v: 2, em: new Date().toISOString(), S, LOG, CFG, LIV, FLM, ARV });
+  function restaura(txt) {
+    let j; try { j = JSON.parse(txt); } catch (e) { return false; }
+    if (!j || j.app !== 'trilha' || !j.S) return false;
+    ORD.forEach((id) => { S[id] = Object.assign(vazio(), j.S[id] || {}); gAula(id); });
+    LOG = j.LOG && j.LOG.d ? { d: j.LOG.d, p: j.LOG.p || {}, r: j.LOG.r || {} } : { d: {}, p: {}, r: {} }; gLog();
+    if (j.CFG) { CFG = j.CFG; grava('cfg', 'meta/cfg', () => CFG); }
+    Object.keys(LIV).forEach((id) => { if (!(j.LIV || {})[id]) { delete LIV[id]; gLiv(id); } }); LIV = Object.assign({}, j.LIV || {}); Object.keys(LIV).forEach(gLiv);
+    FLM = Object.assign({}, j.FLM || {}); gFlm();
+    ARV = j.ARV ? { c: j.ARV.c || {}, ritmo: j.ARV.ritmo || 5 } : { c: {}, ritmo: 5 }; gArv();
+    local(); return true;
+  }
+  return { backup, restaura, ensina: () => toques < 3, tocouLuz, foto, marca, nota, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
 })();
