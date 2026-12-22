@@ -225,9 +225,9 @@ a{color:#fff}a:hover{color:#cfcbd8}
 <script src="simbolos.js?v=24"></script>
 <script src="arvore.js?v=24"></script>
 <script>
-/* Versão nova: conferida ao abrir e ao voltar para o site. Recarrega sozinho só nos primeiros segundos, e nunca no meio de um questionário. */
+/* Versão nova: conferida ao abrir e ao voltar para o site. Recarrega sozinho só nos primeiros segundos, e nunca no meio de um questionário ou do login. */
 if('serviceWorker' in navigator){const sw=navigator.serviceWorker,tinha=!!sw.controller;let volta=Date.now(),nova=false,reg=null;
-const troca=()=>{if(nova&&!document.getElementById('prova')){nova=false;location.reload()}};
+const troca=()=>{if(nova&&!document.getElementById('prova')&&!document.querySelector('#login.on')){nova=false;location.reload()}};
 sw.addEventListener('controllerchange',()=>{if(!tinha)return;nova=true;if(Date.now()-volta<8000)troca()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)return;volta=Date.now();if(nova)troca();else if(reg)reg.update().catch(()=>{})});
 window.addEventListener('load',()=>sw.register('sw.js',{updateViaCache:'none'}).then(r=>{reg=r}).catch(()=>{}))}
