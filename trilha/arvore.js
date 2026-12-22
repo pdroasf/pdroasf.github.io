@@ -95,6 +95,7 @@ class Subida {
     return true;
   }
 }
+const IC = { quiz: 'M12 21A9 9 0 1 0 12 3A9 9 0 1 0 12 21M9.300 9.600C9.300 6.500 14.700 6.500 14.700 9.700C14.700 11.800 12 11.900 12 14M12 16.900V17', carta: 'M3.500 6H20.500V18.500H3.500ZM3.800 6.500L12 13L20.200 6.500', mapa: 'M12 5C11 3 8 3 7.500 5.200C5 5 4 7.500 5.200 9.200C3 10.300 3.200 13.500 5.300 14.300C4.800 17 7 18.800 9 18.200C9.800 20.200 12 20 12 18.500M12 5C13 3 16 3 16.500 5.200C19 5 20 7.500 18.800 9.200C21 10.300 20.800 13.500 18.700 14.300C19.200 17 17 18.800 15 18.200C14.200 20.200 12 20 12 18.500V5M9 9.300C9 10.800 7.800 11.500 6.800 11.300M15 9.300C15 10.800 16.200 11.500 17.200 11.300M9.300 15.200C8.500 14.600 8.400 13.800 8.700 13M14.700 15.200C15.500 14.600 15.600 13.800 15.300 13' };
 const conta = (o) => Object.keys(o).filter((k) => o[k]).length;
 const estr = (s, id) => [!!s.feita[id], !!s.conf[id]];
 const subiu = (s) => { const i = OR.findIndex((a) => !s.feita[a.id]); return i < 0 ? 80 : i; }, centrosDe = (s) => NC.filter((n) => n && subiu(s) >= n).length;
@@ -145,7 +146,7 @@ class Campo {
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    this.state = Object.assign({ tela: 'entrada', aula: 0, livro: 'p1', aba: 'helio', som: false, voo: null, volta: 0, novo: 0, foco: 0, pop: '', festa: null, prova: null, carta: 0 }, Loja.foto());
+    this.state = Object.assign({ tela: 'entrada', aula: 0, livro: 'p1', aba: 'helio', som: false, voo: null, volta: 0, novo: 0, foco: 0, pop: '', festa: null, prova: null, carta: 0, parte: '', de: '', some: false, vis: {} }, Loja.foto());
     this.rolo = (e) => { if (e && e !== this.el) e.addEventListener('scroll', () => { if (this.campo) this.campo.rola = e.scrollTop; this.liga(); }, { passive: true }); if (e && e !== this.el) { this.arrasta(e); e.addEventListener('click', (v) => this.tocaGalho(v)); } this.el = e; };
     this.camada = (e) => { this.cam2 = e; };
     this.musRef = (e) => Musica.painel(e);
@@ -311,7 +312,7 @@ class Component extends DCLogic {
   fundo(musica) { this.semMusica = !musica; if (this.base) this.base.gain.setTargetAtTime(musica ? 0 : 1, this.ac.currentTime, 1.2); }
   vai(o, anima) {
     this.vooF = null; this.lr = 0; const de = this.visto;
-    this.setState(Object.assign({ pop: '', volta: 0, voo: null, novo: 0 }, o), () => {
+    this.setState(Object.assign({ pop: '', volta: 0, voo: null, novo: 0, parte: '' }, o), () => {
       cancelAnimationFrame(this.sb); const n = subiu(this.state);
       if (this.state.tela === 'caminho' && anima !== 'raiz' && n > de && this.el) { this.el.scrollTop = this.alvoDe(wLuz(de)); this.voa(de); }
       else if (this.state.tela === 'caminho') { this.visto = n; this.sobe(anima); } else if (this.el) this.el.scrollTop = 0;
@@ -354,6 +355,20 @@ class Component extends DCLogic {
     return { pFim: false, pVai: true, pOnde: 'Pergunta ' + (p.i + 1) + ' de 10', pPc: (p.i + (resp ? 1 : 0)) * 10, pQ: q[0], pResp: resp, pOk: ok ? 'Isso mesmo.' : 'A resposta é a letra ' + L4[ord.indexOf(0)] + '.', pEx: q[6], pPg: A.l + ', p. ' + q[1], pSeg: p.i < 9 ? 'Próxima pergunta' : 'Ver quanto acertei', pSegue: () => this.segueProva(),
       ops: ord.map((v, k) => { const c = resp && v === 0, e = resp && k === p.esc && v; return { l: c ? '✓' : e ? '✕' : L4[k], t: q[2 + v], bd: c ? '#7fe3a6' : e ? '#ff9a8a' : 'rgba(255,255,255,.4)', bg: c ? 'rgba(127,227,166,.16)' : e ? 'rgba(255,154,138,.14)' : 'rgba(4,4,6,.7)', cl: c ? '#7fe3a6' : e ? '#ff9a8a' : '#ffffff', o: resp && !c && !e ? 0.6 : 1, trava: resp, vai: () => this.responde(k) }; }) };
   }
+  /* questionário, carta e mapa mental abrem cada um na sua tela */
+  parte(id, parte) {
+    const s = this.state, de = s.tela === 'aula' && !s.parte ? 'aula' : s.tela === 'aula' ? s.de : s.tela;
+    this.vai({ tela: 'aula', aula: id, parte, de, some: false, vis: {}, carta: 0 }); if (parte === 'quiz') this.comeca(id);
+  }
+  partes(j) {
+    const id = OR[j].id, nt = this.state.nota[id], t = ' da aula ' + (j + 1);
+    return !AULAS[j] ? [] : [['quiz', nt ? nt[1] + ' de 10' : 'Perguntas', 'Questionário' + t, IC.quiz], ['carta', 'Carta', 'Carta' + t, IC.carta], ['mapa', 'Resumo', 'Resumo e mapa mental' + t, IC.mapa]].map(([p, l, rot, d]) => ({ l, rot, d, vai: () => this.parte(id, p) }));
+  }
+  mapaVals(A) {
+    const s = this.state; if (!A) return { mapa: [], res: [] };
+    return { res: A.r.map((t) => ({ t })), some: s.some, someTx: s.some ? 'Mostrar tudo' : 'Testar a memória', someDica: s.some ? 'Tente lembrar e toque em cada ramo para conferir.' : '', somePoe: () => this.setState({ some: !s.some, vis: {} }),
+      mapa: A.m.map((m, i) => { const e = i % 2, ab = !s.some || !!s.vis[i]; return { t: m[0], c: COR7[i % 7], ab, fe: !ab, fo: m.slice(1).map((t) => ({ t })), ml: e ? '55%' : '0', mt: i ? '-34px' : '0', at: (0.25 + i * 0.13).toFixed(2) + 's', sl: e ? 'auto' : '100%', sr: e ? '100%' : 'auto', sd: e ? 'M40 20C24 20 20 4 0 4' : 'M0 20C16 20 20 4 40 4', toca: () => { if (s.some) this.setState({ vis: Object.assign({}, s.vis, { [i]: !s.vis[i] }) }); } }; }) };
+  }
   cartaVals(a, A) { const ab = !!A && this.state.carta === a.id; return { temCarta: !!A, cFec: !!A && !ab, cAb: ab, cAbre: () => { this.sino(392); this.setState({ carta: a.id }); }, cTx: A ? A.c.map((t) => ({ t })) : [], cPe: A ? A.e : '' }; }
   renderVals() {
     const s = this.state, tela = s.tela, abre = (id) => () => this.vai({ tela: 'aula', aula: id });
@@ -372,12 +387,12 @@ class Component extends DCLogic {
     const a = OR.find((x) => x.id === s.aula) || at, c = CAP[a.id], cp = c && achaCap(c), q = a.sec[0] && SEC[a.sec[0]], e3 = estr(s, a.id), ne = e3.filter(Boolean).length, ja = OR.indexOf(a), AU = AULAS[ja], pv = s.prova && s.prova.id === a.id ? s.prova : null, nt = s.nota[a.id], ca = TOM[TEMA[ja][0]] || COR80[ja];
     const passo = (on, o) => Object.assign({ on, b: on ? 'transparent' : '#ffffff', bk: on ? '#ffffff' : '#08080b', bb: on ? COR80[OR.indexOf(a)] : '#ffffff', link: false, quiz: false, prova: false, botao: true }, o);
     const ps = [passo(e3[0], { h: 'Assista à palestra', s: (a.d ? hm(a.d) + ' de vídeo' : 'Vídeo na plataforma'), x: 30, link: true, bt: e3[0] ? 'Assistida' : 'Já assisti', vai: () => this.ganha('feita', a.id, a.id) })];
-    if (AU) ps.push(passo(e3[1], { h: 'Questionário', s: pv ? '' : nt ? 'Sua melhor nota: ' + nt[1] + ' de 10.' : 'Dez perguntas de marcar sobre esta aula.', x: 20, prova: !!pv, botao: !pv, bt: nt ? 'Responder de novo' : 'Começar', vai: () => this.comeca(a.id) }));
+    if (AU) { if (s.parte) ps.length = 0; if (s.parte === 'quiz') ps.push(passo(e3[1], { h: 'Questionário', s: '', x: 20, prova: !!pv, botao: false })); }
     else if (q) ps.push(passo(e3[1], { h: 'Responda sem olhar', s: 'Pense primeiro. Depois veja a resposta.', x: 20, quiz: true, bt: e3[1] ? 'Conferida' : 'Ver a resposta do livro', vai: () => this.ganha('conf', a.id, a.id) }));
     else ps.push(passo(e3[1], { h: 'Explique em voz alta', s: 'Conte a ideia principal como se ensinasse a alguém.', x: 20, bt: e3[1] ? 'Explicada' : 'Já expliquei', vai: () => this.ganha('conf', a.id, a.id) }));
-    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), { ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 2 ? 'Aula completa' : ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas'), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
+    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), this.mapaVals(AU), { inteira: !s.parte, temPartes: !s.parte && !!AU, partes: this.partes(ja), pCarta: s.parte === 'carta', pMapa: s.parte === 'mapa', icMapa: IC.mapa, ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: s.parte ? 'Aula ' + (ja + 1) : 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 2 ? 'Aula completa' : ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas'), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
       q: q ? q[2] : '', r: q ? q[3] : '', qf: q ? 'Mentes In-Formadas, ' + q[0] + ', p. ' + q[1] : '',
-      temCap: !!cp, livro: cp ? cp[0][1] : '', cap: cp ? cp[1][0] : '', pg: cp ? cp[1][1] : '', verLivro: () => { if (cp) this.vai({ tela: 'livro', livro: cp[0][0] }); } });
+      temCap: !!cp && !s.parte, livro: cp ? cp[0][1] : '', cap: cp ? cp[1][0] : '', pg: cp ? cp[1][1] : '', verLivro: () => { if (cp) this.vai({ tela: 'livro', livro: cp[0][0] }); } });
     const cont = (b) => b[2].filter((x, i) => s.lido[b[0] + i]).length;
     const capTot = L.reduce((t, b) => t + b[2].length, 0), capLidos = L.reduce((t, b) => t + cont(b), 0);
     const capa = (i) => ({ c: COR7[i], fc: COR7[i] + '3d', ros: ROS[i] });
@@ -390,7 +405,7 @@ class Component extends DCLogic {
     const lista = (pre === 'f' ? HF : HL).map((x, i) => Object.assign(marcado(!!s.ind[pre + i]), { t: x[0], a: x[1], marca: () => this.ganha('ind', pre + i) }));
     const semC = OR.find((x) => s.feita[x.id] && !s.conf[x.id]) || at;
     const h1 = s.hj.feita, h2 = s.hj.conf;
-    const missoes = [{ t: 'Assistir a uma palestra', s: at.t, x: '+30 XP', ok: h1, d: 'M8 5l11 7-11 7z', abre: abre(at.id) }, { t: 'Responder às perguntas', s: semC.t, x: '+20 XP', ok: h2, d: 'M2 12c5-8 15-8 20 0c-5 8-15 8-20 0M12 9a3 3 0 0 1 0 6a3 3 0 0 1 0-6', abre: abre(semC.id) }].map((m) => Object.assign(m, { f: m.ok ? corN : 'transparent', x: m.ok ? 'Feito' : m.x }));
+    const missoes = [{ t: 'Assistir a uma palestra', s: at.t, x: '+30 XP', ok: h1, d: 'M8 5l11 7-11 7z', abre: abre(at.id) }, { t: 'Responder às perguntas', s: semC.t, x: '+20 XP', ok: h2, d: 'M2 12c5-8 15-8 20 0c-5 8-15 8-20 0M12 9a3 3 0 0 1 0 6a3 3 0 0 1 0-6', abre: AULAS[OR.indexOf(semC)] ? () => this.parte(semC.id, 'quiz') : abre(semC.id) }].map((m) => Object.assign(m, { f: m.ok ? corN : 'transparent', x: m.ok ? 'Feito' : m.x }));
     const pcT = Math.round(feitas / 80 * 100), ei = EST.reduce((r, z, i) => pcT >= z[0] ? i : r, 0);
     const est = { n: EST[ei][1], d: EST[ei][2], p: EST[ei + 1] ? 'Próximo estágio: ' + EST[ei + 1][1] : 'Você chegou ao último estágio' };
     const nQz = conta(s.nota), dez = Object.keys(s.nota).some((k) => s.nota[k][1] === 10);
@@ -404,7 +419,7 @@ class Component extends DCLogic {
       espera: !Loja.pronto(), entraTx: Loja.pronto() ? (feitas ? 'Continuar a subir' : 'Começar a subir') : 'Abrindo a sua árvore…', seqH: seq === 1 ? '1 dia em sequência' : seq ? seq + ' dias em sequência' : 'Comece a sua sequência', sinc: Loja.sinc(), alerta: (window.trilhaSync && window.trilhaSync.msg()) || '', contaRef: this.contaRef, musRef: this.musRef, temRev: s.rever.length > 0, revTx: s.rever.length === 1 ? '1 palestra' : s.rever.length + ' palestras',
       rever: s.rever.slice(0, 5).map((id) => ({ t: OR.find((x) => x.id === id).t, abre: abre(id), vai: () => { Loja.marca('rev', id); this.setState(Loja.foto()); this.mostra('+10 XP'); } })),
       xp, nv, seq, xpPc: xp % 250 / 2.5, faltam, fim, au, livros, lv, lista, missoes, misOk: missoes.filter((m) => m.ok).length, est, pcT, medalhas, medOk: med.filter((m) => m[1]).length, medTot: med.length, capTot, capLidos,
-      atual: { t: at.t, c: corN, onde: 'Aula ' + (nn + 1) + ' de 80' }, abreAtual: abre(at.id), irCaminho: () => this.vai({ tela: 'caminho' }), irLivros: () => this.vai({ tela: 'livros' }),
+      atual: { t: at.t, c: corN, onde: 'Aula ' + (nn + 1) + ' de 80' }, abreAtual: abre(at.id), irCaminho: () => this.vai(s.parte && s.de === 'aula' ? { tela: 'aula', aula: a.id } : { tela: s.parte && s.de === 'hoje' ? 'hoje' : 'caminho' }), partes: s.voo ? [] : this.partes(Math.min(79, s.foco)), temPartes: eC && !s.voo && !s.festa && !!AULAS[s.foco], corF: COR80[Math.min(79, s.foco)], irLivros: () => this.vai({ tela: 'livros' }),
       temPop: !!s.pop, pop: s.pop, temFesta: !!s.festa, festa: Object.assign({ c: COR7[fe.g], d: CEN[fe.g] }, fe, { vai: () => this.setState({ festa: null }) }),
       abas: [['helio', 'Do Hélio'], ['ind', 'Indicados'], ['filmes', 'Filmes']].map(([id, l]) => ({ l, on: s.aba === id, bg: s.aba === id ? '#ffffff' : 'transparent', c: s.aba === id ? '#ffffff' : '#bcb8c6', vai: () => this.setState({ aba: id }) })), abaHelio: s.aba === 'helio', abaLista: s.aba !== 'helio',
       seqTx: fez ? 'O dia de hoje já está guardado. Até amanhã.' : 'Um passo hoje faz a energia subir.',
