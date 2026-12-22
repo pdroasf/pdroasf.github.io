@@ -11,7 +11,7 @@ const XS = [50, 112, 228, 290, 228, 112];
 /* a árvore em três dimensões: o olhar fica embaixo, voltado para o alto, e gira em volta do tronco enquanto sobe */
 const NC = [0, 13, 27, 40, 53, 67, 80], centroDe = (j) => NC.reduce((r, n, i) => j >= n ? i : r, 0);
 const VAOG = 150, VAOC = 250, W0 = 120, WG = OR.map((a, j) => W0 + j * VAOG + (centroDe(j) + 1) * VAOC), WC = NC.map((n, i) => W0 + (n - 0.5) * VAOG + (i + 0.5) * VAOC), WMAX = WC[6] + 60, ALT = Math.round(WMAX * 0.72 + 700);
-const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.56, PLACA = 166;
+const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.36, PLACA = 160, DEGRAU = 92;
 const corW = (w) => { const n = WG.findIndex((g) => g > w); return COR80[n < 0 ? 79 : n]; };
 const PO = Array.from({ length: 110 }, (z, i) => { const f = (k) => { const v = Math.sin((i + 1) * k) * 43758.5; return v - Math.floor(v); }; return { a: f(12.9) * TAU, r: 50 + f(78.2) * 330, y: f(37.7) * 1500, v: 14 + f(5.3) * 40, s: 0.6 + f(91.1) * 1.3 }; });
 class Subida {
@@ -40,7 +40,7 @@ class Subida {
   desenha(dt, o) {
     const c = this.cv, g = this.g, W = c.clientWidth, H = c.clientHeight; if (!W || !H) return false;
     if (dt) { this.md = (this.md || 0.016) * 0.95 + dt * 0.05; if (this.md > 0.026 && !this.leve) this.leve = true; } const q = Math.min(window.devicePixelRatio || 1, this.leve ? 1.25 : 2); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
-    this.t += dt; this.osc = o.calmo ? 0 : 0.17 * Math.sin(this.t * 0.42) + 0.06 * Math.sin(this.t * 0.93); const ant = this.cam === null ? o.alvo : this.cam;
+    this.t += dt; this.osc = o.calmo ? 0 : 0.045 * Math.sin(this.t * 0.42); const ant = this.cam === null ? o.alvo : this.cam;
     this.cam = this.cam === null || !dt ? o.alvo : ant + (o.alvo - ant) * (1 - Math.exp(-dt * 9)); if (dt) this.vel += ((this.cam - ant) / dt - this.vel) * Math.min(1, dt * 8);
     const vn = Math.min(1, Math.abs(this.vel) / 1500), k = Math.max(0.72, Math.min(1.12, H / 780, Math.max(0.8, W / 410))); this.vn = vn; this.salto *= Math.exp(-dt * 1.25); this.volta = TAU * (1 - Math.pow(1 - this.salto, 2)) * -1; this.f = 540 * k * (1 - 0.2 * vn) * (1 - 0.3 * Math.sin(Math.PI * Math.min(1, this.salto))); this.cx = W / 2; this.cy = H * (0.63 + (o.calmo ? 0 : 0.008 * Math.sin(this.t * 0.6))); this.k = k; this.flash *= Math.exp(-dt * 3);
     for (let i = 0; i < 7; i++) if ((ant - WC[i]) * (this.cam - WC[i]) < 0) { this.flash = 1; this.gate = i; if (!o.calmo) this.salto = 1; if (o.cruza) o.cruza(i); }
@@ -51,7 +51,7 @@ class Subida {
     if (to) { to[1] = Math.max(H * 0.17, to[1]); const R = (90 + 120 * pr + 330 * per) * k * (1 + 0.04 * Math.sin(this.t * 1.7)), gr = g.createRadialGradient(to[0], to[1], 0, to[0], to[1], R); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, '#f3e6ff'); gr.addColorStop(0.4, 'rgba(190,150,255,.28)'); gr.addColorStop(1, 'rgba(120,90,255,0)'); g.fillStyle = gr; g.globalAlpha = 0.4 + 0.4 * pr + 0.2 * per; g.fillRect(to[0] - R, to[1] - R, R * 2, R * 2);
       for (let i = 0; i < 24; i++) { const a = i / 24 * TAU + this.t * 0.05, l = R * (0.55 + 0.35 * Math.sin(i * 2.4 + this.t * 0.8)); this.traco([[to[0] + Math.cos(a) * R * 0.2, to[1] + Math.sin(a) * R * 0.2], [to[0] + Math.cos(a) * l, to[1] + Math.sin(a) * l]], '#e6d4ff', 1, 0.1 + 0.35 * per); } }
     /* anéis de frequência por onde se passa */
-    for (let i = Math.max(0, Math.ceil((cam - 420) / 75)); i * 75 < Math.min(cam + 1900, WC[6]); i++) { const y = i * 75, n = PET[centroDe(Math.max(0, WG.findIndex((w) => w > y)))]; this.anel(y, 285, n, 0.055, this.t * (i % 2 ? 0.12 : -0.12), corW(y), 1, neb(y) * (y < o.luz ? 0.3 : 0.13) * (1 + vn)); }
+    for (let i = Math.max(0, Math.ceil((cam - 570) / 150)); i * 150 < Math.min(cam + 1900, WC[6]); i++) { const y = i * 150 + 150 - (this.t * 26) % 150, n = PET[centroDe(Math.max(0, WG.findIndex((w) => w > y)))]; this.anel(y, 285, n, 0.055, this.t * (i % 2 ? 0.12 : -0.12), corW(y), 1, neb(y) * (y < o.luz ? 0.3 : 0.13) * (1 + vn)); }
     /* centros: discos de onda que o olhar atravessa */
     WC.forEach((y, i) => { const e = neb(y); if (e < 0.02 || y > cam + 2600) return; const on = y <= o.luz + 1, cor = on ? COR7[i] : '#ffffff', al = e * (on ? 0.95 : 0.3), n = PET[i];
       [[26, 0.1], [58, 0.24], [92, 0.2], [128, 0.16], [172, 0.1], [215, 0.06]].forEach(([r, am], z) => { const m = r * (1 + 0.03 * Math.sin(this.t * 1.6 - z)); this.anel(y, m, n, am, this.t * (z % 2 ? 0.22 : -0.16) + z * Math.PI / n, cor, on ? 1.6 : 1, al * (1 - z * 0.1)); if (on && z < 4) this.anel(y, m, n, am, this.t * (z % 2 ? 0.22 : -0.16) + z * Math.PI / n, cor, 8, al * 0.12); }); });
@@ -65,22 +65,24 @@ class Subida {
     for (let i = Math.max(0, Math.floor((cam - 450) / 75)); i * 75 < Math.min(cam + 2400, WC[6]); i++) {
       const y0 = i * 75, y1 = Math.min(y0 + 75, WC[6]), e = Math.exp(-Math.max(0, y0 - cam) / 1100), cor = corW(y0 + 1);
       [0, 1, 2].forEach((h) => { const ac = [], ap = []; for (let u = 0; u <= 6; u++) { const y = y0 + (y1 - y0) * u / 6, r = 20 - 9 * y / WMAX, q2 = this.p(r, y * 0.021 + h * TAU / 3 + this.ang(y) + this.t * 0.25, y); if (y <= o.luz) ac.push(q2); else { if (!ap.length && ac.length) ap.push(ac[ac.length - 1]); ap.push(q2); } }
-        if (ac.length > 1) { const s = (ac[0] || [0, 0, 1])[2]; this.traco(ac, cor, 11 * s, 0.13 * e); this.traco(ac, cor, 2 * s, e); } if (ap.length > 1) this.traco(ap, '#ffffff', 1, 0.2 * e); });
+        if (ac.length > 1) { const s = (ac[0] || [0, 0, 1])[2]; this.traco(ac, cor, 11 * s, 0.13 * e); this.traco(ac, cor, 2 * s, e); } if (ap.length > 1) this.traco(ap, '#ffffff', 1.3, 0.42 * e); });
     }
     for (let h = 0; h < 7; h++) { const y = (this.t * 420 + h * 360) % 2520 + Math.max(0, cam - 500); if (y > o.luz || o.calmo) continue; const ps = []; for (let u = 0; u < 9; u++) { const w = y - u * 11; ps.push(this.p(20 - 9 * w / WMAX, w * 0.021 + (h % 3) * TAU / 3 + this.ang(w) + this.t * 0.25, w)); } const s = ps[0] ? ps[0][2] : 1; this.traco(ps, '#ffffff', 2.6 * s, 0.85 * Math.exp(-Math.max(0, y - cam) / 900)); }
+    /* o caminho que falta: passos de luz subindo pelo tronco até o alto */
+    if (!o.calmo) for (let h = 0; h < 9; h++) { const y = cam + ((this.t * 190 + h * 250) % 2250); if (y < o.luz + 40 || y > WC[6]) continue; const A = this.p(0, 0, y), B = this.p(0, 0, y + 46); if (A && B) { const e = Math.min(1, (y - o.luz) / 200) * Math.exp(-(y - cam) / 1500); this.traco([A, B], o.cor, 9 * A[2], 0.3 * e); this.traco([A, B], '#ffffff', 2.2 * A[2], 0.9 * e); } }
     /* galhos: cada um nasce girado em relação ao de baixo */
     this.pontas = {}; const pend = [];
     for (let j = 0; j < 80; j++) {
       const y = WG[j]; if (y < cam - 380 || y > cam + 2300) continue;
-      const e = neb(y), on = o.acesa(j), cor = COR80[j], a = this.ang(y) + (j % 2 ? 0 : Math.PI), bal = Math.sin(this.t * 0.9 + j) * 3, cres = j === o.novo ? Math.min(1, o.cres) : 1, pt = (u) => this.p(10 + 150 * u, a + 0.16 * Math.sin(u * 3) * (j % 3 - 1), y + 30 * u * u + 12 * Math.sin(u * 4) + bal * u);
+      const e = neb(y), on = o.acesa(j), cor = COR80[j], a = this.ang(y) + (j % 2 ? 0 : Math.PI), bal = Math.sin(this.t * 0.9 + j) * 1.2, cres = j === o.novo ? Math.min(1, o.cres) : 1, pt = (u) => this.p(10 + 150 * u, a + 0.16 * Math.sin(u * 3) * (j % 3 - 1), y + 30 * u * u + 12 * Math.sin(u * 4) + bal * u);
       const base = [], br = []; for (let u = 0; u <= 10; u++) { base.push(pt(u / 10)); br.push(pt(u / 10 * cres)); } const s = base[0] ? base[0][2] : 1;
       if (!on || cres < 1) this.traco(base, '#ffffff', j === o.at ? 1.8 * s : 1.1 * s, e * (j === o.at ? 0.9 : 0.3)); if (on) { this.traco(br, cor, 10 * s, 0.15 * e); this.traco(br, cor, 2.2 * s, e); }
       [[0.42, 1], [0.7, -1]].forEach(([u, d], z) => { const vis = on && cres > u, r = 10 + 150 * u, yy = y + 30 * u * u + 12 * Math.sin(u * 4) + bal * u, a1 = a + 0.16 * Math.sin(u * 3) * (j % 3 - 1), ps = [0, 0.5, 1].map((v) => this.p(r + 26 * v, a1 + d * 0.42 * v, yy + 14 * v * v)); this.traco(ps, vis ? cor : '#ffffff', 1.3 * s, e * (vis ? 0.9 : 0.25)); this.folha(r + 26, a1 + d * 0.42, yy + 14, d, cor, on && cres === 1, e, 1); });
       this.pontas[j] = pt(1); pend.push([this.pontas[j], j, TOM[TEMA[j][0]] || cor, on && cres === 1, j === o.at, e]);
     }
-    pend.reverse().forEach((x) => this.simbolo(...x));
+    pend.reverse().forEach((x) => { const v = Math.min(1, 3.4 - (WG[x[1]] - cam) / VAOG); if (v > 0) { x[5] *= v; this.simbolo(...x); } });
     /* centelhas: ficam para trás quando se sobe */
-    PO.forEach((p) => { const y = cam - 420 + (((p.y + this.t * p.v - cam) % 1500) + 1500) % 1500, a = p.a + this.ang(y), A = this.p(p.r, a, y), B = this.p(p.r, a, y - 2 - this.vel * 0.045); if (A && B) this.traco([A, B], corW(Math.max(0, y)), p.s * A[2] * 1.3, 0.75 * neb(y)); });
+    PO.forEach((p) => { const y = cam - 420 + (((p.y - this.t * p.v * 1.7 - cam) % 1500) + 1500) % 1500, a = p.a + this.ang(y), A = this.p(p.r, a, y), B = this.p(p.r, a, y - 2 - this.vel * 0.045); if (A && B) this.traco([A, B], corW(Math.max(0, y)), p.s * A[2] * 1.3, 0.75 * neb(y)); });
     /* rastro da bola de luz */
     const ra = this.rastro; for (let i = 1; i < ra.length; i++) { const A = this.p(...ra[i - 1]), B = this.p(...ra[i]); if (A && B) { this.traco([A, B], o.cor, 16 * i / ra.length, 0.28 * i / ra.length); this.traco([A, B], '#ffffff', 5 * i / ra.length, 0.9 * i / ra.length); } }
     /* a travessia: raios que passam pelo olhar e ondas que se abrem, na forma do centro atravessado */
@@ -94,7 +96,7 @@ class Subida {
   }
 }
 const conta = (o) => Object.keys(o).filter((k) => o[k]).length;
-const estr = (s, id) => [!!s.feita[id], !!s.conf[id], !!s.res[id]];
+const estr = (s, id) => [!!s.feita[id], !!s.conf[id]];
 const subiu = (s) => { const i = OR.findIndex((a) => !s.feita[a.id]); return i < 0 ? 80 : i; }, centrosDe = (s) => NC.filter((n) => n && subiu(s) >= n).length;
 const xpDe = (s) => conta(s.feita) * 30 + conta(s.conf) * 20 + conta(s.res) * 50 + centrosDe(s) * 100 + Object.keys(s.ind).reduce((t, k) => t + (s.ind[k] ? k[0] === 'f' ? 30 : 100 : 0), 0) + s.outros * 100 + s.revs * 10;
 const FRAG = `#version 300 es
@@ -175,7 +177,7 @@ class Component extends DCLogic {
   segue() {
     const k = this.campo; if (!k || !k.livre || !k.g) return;
     const w = this.sub && this.sub.cam !== null ? this.sub.cam : this.altura(), i = WC.reduce((r, y, j) => Math.abs(y - w) < Math.abs(WC[r] - w) ? j : r, 0), on = this.luzW() >= WC[i] - 1;
-    k.vai(i, on ? COR7[i] : '#8a8794', { y: 0.2, s: 0.6, d: 0.1 + 0.42 * Math.max(0, 1 - Math.abs(WC[i] - w) / 420) });
+    k.vai(i, on ? COR7[i] : '#8a8794', { y: 0.2, s: 0.6, d: 0.06 + 0.3 * Math.max(0, 1 - Math.abs(WC[i] - w) / 420) });
   }
   luzW() { return this.lw === undefined || !this.state.voo ? wLuz(subiu(this.state)) : this.lw; }
   /* arrastar para o lado gira a árvore; ao soltar, ela volta devagar */
@@ -200,7 +202,7 @@ class Component extends DCLogic {
     if (!u.desenha(dt, { alvo: this.altura(), luz: ce, at: voa ? -1 : n, cor: COR80[Math.min(79, n)], calmo: fixo, novo: s.novo ? OR.findIndex((a) => a.id === s.novo) : -1, cres: this.cr0 ? (t - this.cr0) / 1000 : 1, acesa: (j) => !!s.feita[OR[j].id], cruza: (i) => { if (this.campo) this.campo.p = 2.2; this.portal(i); } })) { if (!fixo) this.liga(); return; }
     this.poe(true); this.segue();
     const f = WG.reduce((r, w, j) => Math.abs(w - u.cam) < Math.abs(WG[r] - u.cam) ? j : r, 0);
-    if (!voa && !Loja.ensina() && !s.pop && t - (this.ft || 0) > (f > (this.fj === undefined ? -1 : this.fj) ? 2600 : 9000)) { this.fj = f; this.ft = t; this.frase(f); }
+    if (!voa && !Loja.ensina() && !s.pop && t - (this.ft || 0) > (f > (this.fj === undefined ? -1 : this.fj) ? 2600 : 20000)) { this.fj = f; this.ft = t; this.frase(f); }
     if (f !== s.foco) { this.setState({ foco: f }); if (s.som && this.toca && t - (this.tn || 0) > 90) { this.tn = t; const h = [146.8, 174.6, 196, 220, 261.6][f % 5] * (1 + Math.floor(f / 27)); this.toca(h, h, this.ac.currentTime + 0.01, 0.05, 1.6); } }
     if (this.vento && s.som) this.vento.gain.setTargetAtTime((this.semMusica ? 0.05 : 0.004) + 0.2 * u.vn, this.ac.currentTime, 0.12);
     if (!fixo) this.liga();
@@ -209,17 +211,15 @@ class Component extends DCLogic {
   poe(risca) {
     const u = this.sub, L = this.cam2, e = this.el; if (!u || !L || !e || u.cam === null || !u.pontas) return;
     const off = u.cv.clientHeight - e.clientHeight, W = u.cv.clientWidth, luz = this.luzW();
-    /* da mais perto para a mais longe; quem encostaria em outra sobe um pouco */
-    const placas = [...L.children].filter((b) => b.dataset.j !== undefined).map((b) => ({ b, j: +b.dataset.j, dy: (WG[+b.dataset.j] - u.cam) / VAOG })).sort((a, b) => Math.abs(a.dy) - Math.abs(b.dy)), topo = [1e4, 1e4], base = [-1e4, -1e4];
-    for (const { b, j, dy } of placas) {
-      const p = u.pontas[j], la = j % 2, h = p ? b.offsetHeight : 0, z = p ? Math.max(0.8, Math.min(1.04, p[2] / u.k * (dy > 0 ? 1 - dy * 0.04 : 1))) : 1;
-      let o = p ? Math.max(0, Math.min(1, (dy < 0 ? 1.55 + dy : 2.6 - dy * 0.8) * (1.5 - Math.abs(u.yaw) * 1.3) * (1 - u.salto * 1.6))) : 0, y = p ? p[1] - off - 38 * z : 0; if (this.vooF) o *= 0.3;
-      if (p && dy >= 0 && y > topo[la] - 10) y = topo[la] - 10; if (p && dy < 0 && y - h * z < base[la] + 10) o = 0; if (y - h * z < 14) o = 0;
-      b.style.opacity = o.toFixed(2); b.style.pointerEvents = o > 0.3 ? 'auto' : 'none'; if (!p || !o) continue;
-      if (o > 0.1) { topo[la] = Math.min(topo[la], y - h * z); base[la] = Math.max(base[la], y); }
-      const x = la ? Math.min(W - 26, Math.max(p[0] + 6, W / 2 + 6 + PLACA * z)) - PLACA : Math.max(16, Math.min(p[0] - 6, W / 2 - 6 - PLACA * z));
-      if (risca) { const cor = b.dataset.cor, x1 = la ? Math.max(x + PLACA * (1 - z) + 20, Math.min(x + PLACA - 20, p[0])) : Math.max(x + 20, Math.min(x + PLACA * z - 20, p[0])); u.traco([[p[0], p[1] - 29.5 * p[2] / u.k], [x1, y + off]], cor, 1.4, o * 0.75); }
-      b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - h).toFixed(1) + 'px) perspective(620px) rotateY(' + ((la ? -1 : 1) * 13 - (u.osc + u.yaw) * 58).toFixed(1) + 'deg) rotateX(' + Math.max(-14, Math.min(16, dy * 5 + u.vn * 10)).toFixed(1) + 'deg) scale(' + z.toFixed(3) + ')';
+    /* duas colunas fixas, ímpares de um lado e pares do outro: a placa só anda com a rolagem, nunca com o balanço da árvore */
+    const pe = u.cv.clientHeight * 0.63 - off - 54 * u.k;
+    for (const b of L.children) {
+      if (b.dataset.j === undefined) continue;
+      const j = +b.dataset.j, p = u.pontas[j], la = j % 2, dy = (WG[j] - u.cam) / VAOG, h = b.offsetHeight, y = pe - dy * DEGRAU, x = la ? W - 26 - PLACA : 14;
+      let o = Math.max(0, Math.min(1, dy < 0 ? (0.8 + dy) * 2.5 : (2.7 - dy) * 2)) * Math.max(0, Math.min(1, (y - h - 4) / 24)) * (1 - 0.7 * u.salto); if (this.vooF) o *= 0.1;
+      b.style.opacity = o.toFixed(2); b.style.pointerEvents = o > 0.3 ? 'auto' : 'none'; if (!o) continue;
+      if (risca && p && (p[0] > W / 2) === !!la && p[1] - 29.5 * p[2] / u.k > y + off) { const x1 = Math.max(x + 20, Math.min(x + PLACA - 20, p[0])); u.traco([[p[0], p[1] - 29.5 * p[2] / u.k], [x1, y + off]], b.dataset.cor, 1.4, o * 0.75); }
+      b.style.transform = 'translate(' + x + 'px,' + (y - h).toFixed(1) + 'px)';
     }
     for (const b of L.children) {
       if (b.dataset.j !== undefined) continue;
@@ -328,7 +328,7 @@ class Component extends DCLogic {
       const ce = centrosDe(n), x = '+' + dif + ' XP';
       if (g === 'feita' && subiu(n) === 80) o.festa = { g: 6, t: 'Iluminação', s: 'Você chegou ao topo da árvore. As oitenta palestras estão em você.', x };
       else if (g === 'feita' && ce > centrosDe(s)) o.festa = { g: ce, t: 'Um centro se acendeu', s: 'A energia subiu mais um trecho do tronco.', x };
-      else if (a && estr(n, aula).every(Boolean) && !estr(s, aula).every(Boolean)) o.festa = { g: centroDe(OR.indexOf(a)), t: 'Aula completa', s: a.t, x: '+100 XP' };
+      else if (a && estr(n, aula).every(Boolean) && !estr(s, aula).every(Boolean)) o.festa = { g: centroDe(OR.indexOf(a)), t: 'Aula completa', s: a.t, x };
       else if (nvB > nvA) o.festa = { g: centroDe(Math.min(79, subiu(n))), t: 'Nível ' + (nvB + 1), s: 'Você está mais alto na árvore.', x };
       else this.mostra(x);
     }
@@ -364,20 +364,19 @@ class Component extends DCLogic {
     
     const alt = subiu(s), nn = Math.min(79, alt), corN = COR80[nn], eC = tela === 'caminho';
     const galhos = !eC ? [] : OR.map((a, j) => {
-      const ok = !!s.feita[a.id], cur = a.id === at.id && !s.voo, k = estr(s, a.id).filter(Boolean).length;
-      return { j, al: j % 2 ? 'right' : 'left', or: j % 2 ? 'right bottom' : 'left bottom', t: a.t, n: j + 1, n2: 'de 80', ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: k === 3 ? 'Aula completa' : s.nota[a.id] ? 'Acertou ' + s.nota[a.id][1] + ' de 10' : ok ? 'Assistida' : cur ? 'Abrir aula  ›' : TEMA[j][1], lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id) };
+      const ok = !!s.feita[a.id], cur = a.id === at.id && !s.voo;
+      return { j, al: j % 2 ? 'right' : 'left', or: j % 2 ? 'right bottom' : 'left bottom', t: a.t, n: j + 1, ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: cur ? 'Abrir aula  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id) };
     }).slice(Math.max(0, s.foco - 1), s.foco + 4);
     const cheia = tela === 'entrada', ar = { off: '', r: RAI }; COR7.forEach((c, i) => { ar['g' + i] = ''; ar['t' + i] = TRO[i] || ''; ar['o' + i] = cheia || alt >= NC[i] ? 1 : 0.16; });
     if (cheia || tela === 'avanco') GAL.forEach((d, j) => { if (cheia || s.feita[OR[j].id]) ar['g' + Math.round(j / 79 * 6)] += d; else ar.off += d; });
     const a = OR.find((x) => x.id === s.aula) || at, c = CAP[a.id], cp = c && achaCap(c), q = a.sec[0] && SEC[a.sec[0]], e3 = estr(s, a.id), ne = e3.filter(Boolean).length, ja = OR.indexOf(a), AU = AULAS[ja], pv = s.prova && s.prova.id === a.id ? s.prova : null, nt = s.nota[a.id], ca = TOM[TEMA[ja][0]] || COR80[ja];
-    const passo = (on, o) => Object.assign({ on, b: on ? 'transparent' : '#ffffff', bk: on ? '#ffffff' : '#08080b', bb: on ? COR80[OR.indexOf(a)] : '#ffffff', link: false, texto: false, quiz: false, prova: false, botao: true }, o);
-    const ps = [passo(e3[0], { h: 'Assista à palestra', s: (a.d ? hm(a.d) + ' de vídeo' : 'Vídeo na plataforma') + (TOMO[ja] ? '. Transcrição em ' + TOMO[ja] + '.' : ''), x: 30, link: true, bt: e3[0] ? 'Assistida' : 'Já assisti', vai: () => this.ganha('feita', a.id, a.id) })];
+    const passo = (on, o) => Object.assign({ on, b: on ? 'transparent' : '#ffffff', bk: on ? '#ffffff' : '#08080b', bb: on ? COR80[OR.indexOf(a)] : '#ffffff', link: false, quiz: false, prova: false, botao: true }, o);
+    const ps = [passo(e3[0], { h: 'Assista à palestra', s: (a.d ? hm(a.d) + ' de vídeo' : 'Vídeo na plataforma'), x: 30, link: true, bt: e3[0] ? 'Assistida' : 'Já assisti', vai: () => this.ganha('feita', a.id, a.id) })];
     if (AU) ps.push(passo(e3[1], { h: 'Questionário', s: pv ? '' : nt ? 'Sua melhor nota: ' + nt[1] + ' de 10.' : 'Dez perguntas de marcar sobre esta aula.', x: 20, prova: !!pv, botao: !pv, bt: nt ? 'Responder de novo' : 'Começar', vai: () => this.comeca(a.id) }));
     else if (q) ps.push(passo(e3[1], { h: 'Responda sem olhar', s: 'Pense primeiro. Depois veja a resposta.', x: 20, quiz: true, bt: e3[1] ? 'Conferida' : 'Ver a resposta do livro', vai: () => this.ganha('conf', a.id, a.id) }));
     else ps.push(passo(e3[1], { h: 'Explique em voz alta', s: 'Conte a ideia principal como se ensinasse a alguém.', x: 20, bt: e3[1] ? 'Explicada' : 'Já expliquei', vai: () => this.ganha('conf', a.id, a.id) }));
-    ps.push(passo(e3[2], { h: 'Escreva o resumo', s: 'Com as suas palavras. Ele volta para revisão em 1, 7 e 30 dias.', x: 50, texto: true, bt: e3[2] ? 'Resumo guardado' : 'Guardar resumo', vai: () => { if (!e3[2] && ![s.txt[a.id], ...s.extra[a.id]].some((t) => (t || '').trim())) this.mostra('Escreva uma frase primeiro'); else this.ganha('res', a.id, a.id); } }));
-    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), { ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 3 ? 'Aula completa' : ne === 0 ? (ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas')) : 'Ainda falta: ' + ['o vídeo', AU ? 'o questionário' : 'a pergunta', 'o resumo'].filter((x, i) => !e3[i]).join(' e '), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
-      txt: s.txt[a.id] || '', escreve: (ev) => { Loja.texto(a.id, 'r1', ev.target.value); this.setState(Loja.foto()); }, temExtra: (s.extra[a.id] || []).some(Boolean), extras: ['O que me marcou', 'O que vou aplicar', 'Em uma frase'].map((l, i) => ({ l, v: s.extra[a.id][i], escreve: (ev) => { Loja.texto(a.id, 'r' + (i + 2), ev.target.value); this.setState(Loja.foto()); } })).filter((x) => x.v), q: q ? q[2] : '', r: q ? q[3] : '', qf: q ? 'Mentes In-Formadas, ' + q[0] + ', p. ' + q[1] : '',
+    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), { ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 2 ? 'Aula completa' : ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas'), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
+      q: q ? q[2] : '', r: q ? q[3] : '', qf: q ? 'Mentes In-Formadas, ' + q[0] + ', p. ' + q[1] : '',
       temCap: !!cp, livro: cp ? cp[0][1] : '', cap: cp ? cp[1][0] : '', pg: cp ? cp[1][1] : '', verLivro: () => { if (cp) this.vai({ tela: 'livro', livro: cp[0][0] }); } });
     const cont = (b) => b[2].filter((x, i) => s.lido[b[0] + i]).length;
     const capTot = L.reduce((t, b) => t + b[2].length, 0), capLidos = L.reduce((t, b) => t + cont(b), 0);
@@ -389,18 +388,18 @@ class Component extends DCLogic {
       caps: B[2].map((x, i) => Object.assign(marcado(!!s.lido[B[0] + i]), { t: x[0], p: x[1], rot: 'Capítulo lido: ' + x[0], marca: () => this.ganha('lido', B[0] + i), temAula: !!x[2], abre: x[2] ? abre(x[2]) : null })) });
     const pre = s.aba === 'filmes' ? 'f' : 'l', nInd = (p) => Object.keys(s.ind).filter((z) => z[0] === p && s.ind[z]).length;
     const lista = (pre === 'f' ? HF : HL).map((x, i) => Object.assign(marcado(!!s.ind[pre + i]), { t: x[0], a: x[1], marca: () => this.ganha('ind', pre + i) }));
-    const semC = OR.find((x) => s.feita[x.id] && !s.conf[x.id]) || at, semR = OR.find((x) => s.feita[x.id] && !s.res[x.id]) || at;
-    const h1 = s.hj.feita, h2 = s.hj.conf, h3 = s.hj.res;
-    const missoes = [{ t: 'Assistir a uma palestra', s: at.t, x: '+30 XP', ok: h1, d: 'M8 5l11 7-11 7z', abre: abre(at.id) }, { t: 'Responder às perguntas', s: semC.t, x: '+20 XP', ok: h2, d: 'M2 12c5-8 15-8 20 0c-5 8-15 8-20 0M12 9a3 3 0 0 1 0 6a3 3 0 0 1 0-6', abre: abre(semC.id) }, { t: 'Guardar um resumo', s: semR.t, x: '+50 XP', ok: h3, d: 'M4 20C6 10 12 4 20 4C20 12 14 17 7 17M4 20L13 11', abre: abre(semR.id) }].map((m) => Object.assign(m, { f: m.ok ? corN : 'transparent', x: m.ok ? 'Feito' : m.x }));
+    const semC = OR.find((x) => s.feita[x.id] && !s.conf[x.id]) || at;
+    const h1 = s.hj.feita, h2 = s.hj.conf;
+    const missoes = [{ t: 'Assistir a uma palestra', s: at.t, x: '+30 XP', ok: h1, d: 'M8 5l11 7-11 7z', abre: abre(at.id) }, { t: 'Responder às perguntas', s: semC.t, x: '+20 XP', ok: h2, d: 'M2 12c5-8 15-8 20 0c-5 8-15 8-20 0M12 9a3 3 0 0 1 0 6a3 3 0 0 1 0-6', abre: abre(semC.id) }].map((m) => Object.assign(m, { f: m.ok ? corN : 'transparent', x: m.ok ? 'Feito' : m.x }));
     const pcT = Math.round(feitas / 80 * 100), ei = EST.reduce((r, z, i) => pcT >= z[0] ? i : r, 0);
     const est = { n: EST[ei][1], d: EST[ei][2], p: EST[ei + 1] ? 'Próximo estágio: ' + EST[ei + 1][1] : 'Você chegou ao último estágio' };
-    const nRes = conta(s.res);
-    const med = [['Primeira palestra', feitas >= 1], ['5 palestras', feitas >= 5], ['Primeiro resumo', nRes >= 1], ['10 respostas', conta(s.conf) >= 10], ['Primeiro filme', nInd('f') >= 1], ['Primeiro centro', alt >= 13], ['7 dias seguidos', seq >= 7], ['10 resumos', nRes >= 10], ['Meio da árvore', feitas >= 40], ['20 palestras', feitas >= 20], ['Quinto centro', alt >= 67], ['Iluminação', feitas === 80]];
+    const nQz = conta(s.nota), dez = Object.keys(s.nota).some((k) => s.nota[k][1] === 10);
+    const med = [['Primeira palestra', feitas >= 1], ['5 palestras', feitas >= 5], ['Primeiro questionário', nQz >= 1], ['10 questionários', nQz >= 10], ['Primeiro filme', nInd('f') >= 1], ['Primeiro centro', alt >= 13], ['7 dias seguidos', seq >= 7], ['Nota 10', dez], ['Meio da árvore', feitas >= 40], ['20 palestras', feitas >= 20], ['Quinto centro', alt >= 67], ['Iluminação', feitas === 80]];
     const medalhas = med.map(([l, on], i) => ({ l, d: ROS[(i * 3 + 1) % 7], c: on ? COR7[i % 7] : '#ffffff', o: on ? 1 : 0.3, t: on ? '#f4f2ef' : '#bcb8c6' }));
     const N = [['hoje', 'Hoje'], ['caminho', 'Caminho'], ['livros', 'Estante'], ['avanco', 'Árvore']];
     const pai = { aula: 'caminho', livro: 'livros' }[tela] || tela, fez = s.semana[(new Date().getDay() + 6) % 7];
     const fe = Object.assign({ g: 0, t: '', s: '', x: '' }, s.festa);
-    return { rolo: this.rolo, cv: this.cv, cor: tela === 'aula' ? COR80[OR.indexOf(a)] : corN, H: ALT, corH: corN + '55', cv3: this.cv3, camada: this.camada, galhos, ar, luz: faltam ? (faltam === 1 ? 'Falta 1 palestra' : 'Faltam ' + faltam + ' palestras') + ' até a iluminação.' : 'Você chegou à iluminação.', topoTx: faltam ? 'O topo da árvore. Faltam ' + faltam + '.' : 'Você chegou ao topo.', ondeEstou: () => this.sobe(true), okArvore: () => this.okArvore(), okO: s.voo || alt >= 80 ? 0 : 1, luzRot: alt >= 80 ? 'Iluminação' : 'Já assisti: ' + OR[nn].t, temVolta: !!s.volta, popY: eC ? 126 : 74, volta: () => this.desfaz(), dentro: tela !== 'entrada' && !s.festa, eEntrada: tela === 'entrada', eCaminho: tela === 'caminho', eSubida: tela === 'caminho' && !s.festa, seta: Loja.ensina() && !s.voo && !s.pop && faltam > 0, frRef: this.frRef, numA: nn + 1, faltaB: faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'caminho completo', eHoje: tela === 'hoje', eAula: tela === 'aula', eLivros: tela === 'livros', eLivro: tela === 'livro', eAvanco: tela === 'avanco',
+    return { rolo: this.rolo, cv: this.cv, cor: tela === 'aula' ? COR80[OR.indexOf(a)] : corN, H: ALT, corH: corN + '55', cv3: this.cv3, camada: this.camada, galhos, ar, luz: faltam ? (faltam === 1 ? 'Falta 1 palestra' : 'Faltam ' + faltam + ' palestras') + ' até a iluminação.' : 'Você chegou à iluminação.', topoTx: faltam ? 'O topo da árvore. Faltam ' + faltam + '.' : 'Você chegou ao topo.', ondeEstou: () => this.sobe(true), okArvore: () => this.okArvore(), okO: s.voo || alt >= 80 ? 0 : 1, luzRot: alt >= 80 ? 'Iluminação' : 'Já assisti: ' + OR[nn].t, temVolta: !!s.volta, popY: eC ? 84 : 74, longe: Math.abs(s.foco - nn) > 1, foraC: !eC, volta: () => this.desfaz(), dentro: tela !== 'entrada' && !s.festa, eEntrada: tela === 'entrada', eCaminho: tela === 'caminho', eSubida: tela === 'caminho' && !s.festa, seta: Loja.ensina() && !s.voo && !s.pop && faltam > 0, frRef: this.frRef, numA: nn + 1, faltaB: faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'caminho completo', eHoje: tela === 'hoje', eAula: tela === 'aula', eLivros: tela === 'livros', eLivro: tela === 'livro', eAvanco: tela === 'avanco',
       som: s.som, somD: s.som ? 'M3 10V14M7.500 6V18M12 3V21M16.500 7V17M21 10V14' : 'M3 12V12.100M7.500 12V12.100M12 12V12.100M16.500 12V12.100M21 12V12.100', tocaSom: () => this.tocaSom(!s.som), entrar: () => { if (!Loja.pronto()) return; this.tocaSom(true); this.vai({ tela: 'caminho' }, 'raiz'); },
       espera: !Loja.pronto(), entraTx: Loja.pronto() ? (feitas ? 'Continuar a subir' : 'Começar a subir') : 'Abrindo a sua árvore…', seqH: seq === 1 ? '1 dia em sequência' : seq ? seq + ' dias em sequência' : 'Comece a sua sequência', sinc: Loja.sinc(), alerta: (window.trilhaSync && window.trilhaSync.msg()) || '', contaRef: this.contaRef, musRef: this.musRef, temRev: s.rever.length > 0, revTx: s.rever.length === 1 ? '1 palestra' : s.rever.length + ' palestras',
       rever: s.rever.slice(0, 5).map((id) => ({ t: OR.find((x) => x.id === id).t, abre: abre(id), vai: () => { Loja.marca('rev', id); this.setState(Loja.foto()); this.mostra('+10 XP'); } })),
@@ -410,7 +409,7 @@ class Component extends DCLogic {
       abas: [['helio', 'Do Hélio'], ['ind', 'Indicados'], ['filmes', 'Filmes']].map(([id, l]) => ({ l, on: s.aba === id, bg: s.aba === id ? '#ffffff' : 'transparent', c: s.aba === id ? '#ffffff' : '#bcb8c6', vai: () => this.setState({ aba: id }) })), abaHelio: s.aba === 'helio', abaLista: s.aba !== 'helio',
       seqTx: fez ? 'O dia de hoje já está guardado. Até amanhã.' : 'Um passo hoje faz a energia subir.',
       ondaSem: (() => { let d = 'M0 50'; for (let x = 1; x <= 350; x += 1.5) { const i = Math.floor(x / 50), on = !!s.semana[i], e = Math.sin(Math.PI * (x % 50) / 50); d += 'L' + x.toFixed(1) + ' ' + (50 - e * e * (on ? 30 + (i * 7) % 13 : 2.5) * Math.sin(x * 0.7)).toFixed(1); } return d; })(),
-      falta: [['Palestras', feitas, 80], ['Resumos', nRes, 80], ['Capítulos da estante', capLidos, capTot], ['Livros indicados', nInd('l'), HL.length], ['Filmes', nInd('f'), HF.length]].map(([l, n, t]) => ({ l, n: 'faltam ' + (t - n) + ' de ' + t, pc: n / t * 100 })),
+      falta: [['Palestras', feitas, 80], ['Questionários', Math.min(nQz, Object.keys(AULAS).length), Object.keys(AULAS).length], ['Capítulos da estante', capLidos, capTot], ['Livros indicados', nInd('l'), HL.length], ['Filmes', nInd('f'), HF.length]].map(([l, n, t]) => ({ l, n: 'faltam ' + (t - n) + ' de ' + t, pc: n / t * 100 })),
       ritmos: [2, 3, 5, 7].map((n) => ({ l: n, on: s.ritmo === n, bg: s.ritmo === n ? '#ffffff' : 'transparent', cor: s.ritmo === n ? '#08080b' : '#ffffff', vai: () => { Loja.ritmo(n); this.setState(Loja.foto()); } })),
       nav: N.map(([id, l]) => ({ l, on: pai === id, cor: pai === id ? '#08080b' : '#ffffff', bg: pai === id ? '#ffffff' : 'transparent', vai: () => this.vai({ tela: id }) })) };
   }
