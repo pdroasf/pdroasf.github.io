@@ -626,11 +626,12 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><div class="box">
 <h3 id="lgT">Sincronizar entre aparelhos</h3>
 <p id="lgP"></p>
-<label id="lgEmailL">E-mail<input type="email" id="lgEmail" autocomplete="username" inputmode="email"></label>
+<label id="lgEmailL">Usuário<input type="text" id="lgEmail" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="seu usuário"></label>
 <label>Senha<input type="password" id="lgSenha" autocomplete="current-password"></label>
 <p id="lgMsg" role="status" aria-live="polite"></p>
-<div class="acoes"><button type="button" class="btn pri" id="lgEntrar">Entrar</button><button type="button" class="btn" id="lgCriar">Criar conta</button><button type="button" class="btn" id="lgX">Fechar</button></div>
+<div class="acoes"><button type="button" class="btn pri" id="lgEntrar">Entrar</button><button type="button" class="btn" id="lgCriar" hidden>Criar conta</button><button type="button" class="btn" id="lgX">Fechar</button></div>
 <button type="button" class="lk" id="lgEsq">Esqueci a senha</button>
+<button type="button" class="lk" id="lgOff" hidden>Sem internet agora? Continuar sem conta neste aparelho</button>
 </div></div>
 
 <style>
@@ -735,6 +736,8 @@ function aplica(r,mudou){
 function migra(){
   if(get('trilha-mig-'+uid))return;
   let j=null;try{j=JSON.parse(get('cp1-v1')||'null')}catch(e){}
+  const temDados=j&&(Object.values(j.S||{}).some(s=>s&&Object.keys(s).some(k=>s[k]))||Object.keys(j.LIV||{}).length||Object.keys(j.FLM||{}).length||Object.keys((j.LOG&&j.LOG.d)||{}).length);
+  if(temDados&&!confirm('Este aparelho já tem progresso da Trilha salvo. Juntar esse progresso à conta '+(nomeConta(email)||'que acabou de entrar')+'?\n\nToque em Cancelar se esse progresso for de outra pessoa.'))j=null;
   if(j){
     const add=(p,v)=>{if(!cache.has(p)&&!out[p]&&!mortos.has(p)){cache.set(p,v);out[p]={v}}};
     Object.keys(j.S||{}).forEach(id=>{const s=j.S[id];if(s&&Object.keys(s).some(k=>s[k]))add('aulas/'+id,s)});
@@ -819,30 +822,40 @@ function ouveAuth(){
   });
 }
 const erro=e=>{const m=String(e&&e.message||e||'');
-  if(/invalid login/i.test(m))return 'E-mail ou senha incorretos.';
+  if(/invalid login/i.test(m))return 'Usuário ou senha incorretos.';
   if(/not confirmed/i.test(m))return 'Falta confirmar o e-mail: abra o link que enviei para a sua caixa de entrada.';
   if(/rate limit|too many|security purposes/i.test(m))return 'Muitas tentativas em pouco tempo. Aguarde alguns minutos e tente de novo.';
   if(/at least|weak|should be/i.test(m))return 'A senha precisa ter pelo menos 6 caracteres.';
   if(/already registered|already been registered/i.test(m))return 'Este e-mail já tem conta. Use “Entrar”.';
   if(/fetch|network|load failed/i.test(m))return 'Sem conexão com a internet. Tente de novo em instantes.';
   return 'Não consegui concluir'+(m?': '+m:'.')};
+/* usuário sem e-mail: vira um endereço interno, e a senha ganha um complemento fixo (o servidor exige 6+ caracteres) */
+const DOM_U='@pdroasf.github.io',SUF_U='#trilha';
+const ehUsu=e=>String(e||'').toLowerCase().endsWith(DOM_U);
+const paraEmail=u=>{u=String(u||'').trim().toLowerCase();return u.includes('@')?u:u+DOM_U};
+const senhaDe=(e,s)=>ehUsu(e)?s+SUF_U:s;
+const nomeConta=e=>ehUsu(e)?String(e).slice(0,-DOM_U.length):e;
 const el=id=>document.getElementById(id);
 let modo='entrar';
+let obrig=false;
 function abre(m){
-  modo=m||'entrar';const nova=modo==='nova';
+  modo=m||'entrar';const nova=modo==='nova';obrig=!uid&&!nova&&!get('trilha-semconta');
   el('lgT').textContent=nova?'Definir nova senha':'Sincronizar entre aparelhos';
   el('lgP').textContent=nova?'Escolha a nova senha da sua conta.':'Entre com a mesma conta no computador e no celular e o progresso aparece igual nos dois.';
   el('lgEmailL').hidden=nova;el('lgCriar').hidden=nova;el('lgEsq').hidden=nova;
   el('lgEntrar').textContent=nova?'Salvar senha':'Entrar';
   el('lgSenha').autocomplete=nova?'new-password':'current-password';
+  if(obrig){el('lgT').textContent='Entre na sua Trilha';el('lgP').textContent='Cada pessoa tem a própria conta. Entre com o seu usuário e senha. Depois é só entrar com a mesma conta no celular e no computador.'}
+  el('lgX').hidden=obrig;
   el('lgMsg').textContent='';el('login').classList.add('on');
   (nova?el('lgSenha'):el('lgEmail')).focus();
 }
-const fecha=()=>el('login').classList.remove('on');
+const fecha=()=>{if(obrig)return;el('login').classList.remove('on')};
 async function acao(tipo){
-  const em=el('lgEmail').value.trim(),se=el('lgSenha').value,msg=t=>{el('lgMsg').textContent=t};
-  if(modo!=='nova'&&!/^\S+@\S+\.\S+$/.test(em))return msg('Digite o seu e-mail.');
-  if(tipo!=='esq'&&se.length<6)return msg('A senha precisa ter pelo menos 6 caracteres.');
+  const bruto=el('lgEmail').value.trim(),em=modo==='nova'?email:paraEmail(bruto),se0=el('lgSenha').value,se=senhaDe(em,se0),msg=t=>{el('lgMsg').textContent=t};
+  if(modo!=='nova'&&(!bruto||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)))return msg('Digite o seu usuário.');
+  if(tipo==='esq'&&ehUsu(em))return msg('Para trocar a senha, peça a quem criou o seu usuário. Depois de entrar, use “Trocar senha”.');
+  if(tipo!=='esq'&&!se0)return msg('Digite a senha.');
   const bts=[...el('login').querySelectorAll('button')];bts.forEach(b=>b.disabled=true);msg('Um instante…');
   try{
     const c=await loadLib();if(!c)throw new Error('network');
@@ -860,13 +873,14 @@ async function sai(){
   const b=el('ctSair');b.disabled=true;b.textContent='Saindo…';
   if(Object.keys(out).length)await Promise.race([flush(),new Promise(r=>setTimeout(r,4000))]);
   try{const c=await loadLib();if(c)await Promise.race([c.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,4000))])}catch(e){}
-  put('trilha-uid',null);put('trilha-email',null);recarrega();
+  put('trilha-uid',null);put('trilha-email',null);put('trilha-semconta',null);recarrega();
 }
 function pinta(){
   const c=el('conta');if(!c)return;c.textContent='';
   const bt=(t,id,f)=>{const b=document.createElement('button');b.type='button';b.className='btn';b.id=id;b.textContent=t;b.onclick=f;return b};
-  if(uid){const s=document.createElement('span');s.className='mut';s.textContent='Conta: '+(email||'conectada');c.appendChild(s);
+  if(uid){const s=document.createElement('span');s.className='mut';s.textContent='Conta: '+(nomeConta(email)||'conectada');c.appendChild(s);
     if(semSessao&&sb)c.appendChild(bt('Entrar de novo','ctEntrar',()=>abre('entrar')));
+    else c.appendChild(bt('Trocar senha','ctSenha',()=>abre('nova')));
     c.appendChild(bt('Sair','ctSair',sai))}
   else c.appendChild(bt('Entrar para sincronizar','ctEntrar',()=>abre('entrar')));
 }
@@ -875,8 +889,10 @@ function inicia(){
   el('lgEntrar').onclick=()=>acao('entrar');el('lgCriar').onclick=()=>acao('criar');el('lgEsq').onclick=()=>acao('esq');el('lgX').onclick=fecha;
   el('lgSenha').addEventListener('keydown',e=>{if(e.key==='Enter')acao('entrar')});
   el('login').addEventListener('click',e=>{if(e.target===el('login')&&!recupera)fecha()});
-  if(email)el('lgEmail').value=email;
-  loadLib();
+  if(email)el('lgEmail').value=nomeConta(email);
+  el('lgOff').onclick=()=>{put('trilha-semconta','1');obrig=false;el('login').classList.remove('on')};
+  if(!uid&&!get('trilha-semconta')&&!/type=recovery/.test(location.hash))abre('entrar');
+  loadLib().then(c=>{if(!c&&obrig)el('lgOff').hidden=false});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
 })();
