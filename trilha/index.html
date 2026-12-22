@@ -622,6 +622,7 @@ button.pan:hover,.go:hover{border-color:var(--cy)}
 <p id="lgMsg" role="status" aria-live="polite"></p>
 <div class="acoes"><button type="button" class="btn pri" id="lgEntrar">Entrar</button><button type="button" class="btn" id="lgCriar">Criar conta</button><button type="button" class="btn" id="lgX">Fechar</button></div>
 <button type="button" class="lk" id="lgEsq">Esqueci a senha</button>
+<button type="button" class="lk" id="lgOff" hidden>Sem internet agora? Continuar sem conta neste aparelho</button>
 </div></div>
 
 <style>
@@ -725,6 +726,8 @@ function aplica(r,mudou){
 function migra(){
   if(get('trilha-mig-'+uid))return;
   let j=null;try{j=JSON.parse(get('cp1-v1')||'null')}catch(e){}
+  const temDados=j&&(Object.values(j.S||{}).some(s=>s&&Object.keys(s).some(k=>s[k]))||Object.keys(j.LIV||{}).length||Object.keys(j.FLM||{}).length||Object.keys((j.LOG&&j.LOG.d)||{}).length);
+  if(temDados&&!confirm('Este aparelho já tem progresso da Trilha salvo. Juntar esse progresso à conta '+(email||'que acabou de entrar')+'?\n\nToque em Cancelar se esse progresso for de outra pessoa.'))j=null;
   if(j){
     const add=(p,v)=>{if(!cache.has(p)&&!out[p]&&!mortos.has(p)){cache.set(p,v);out[p]={v}}};
     Object.keys(j.S||{}).forEach(id=>{const s=j.S[id];if(s&&Object.keys(s).some(k=>s[k]))add('aulas/'+id,s)});
@@ -818,17 +821,20 @@ const erro=e=>{const m=String(e&&e.message||e||'');
   return 'Não consegui concluir'+(m?': '+m:'.')};
 const el=id=>document.getElementById(id);
 let modo='entrar';
+let obrig=false;
 function abre(m){
-  modo=m||'entrar';const nova=modo==='nova';
+  modo=m||'entrar';const nova=modo==='nova';obrig=!uid&&!nova&&!get('trilha-semconta');
   el('lgT').textContent=nova?'Definir nova senha':'Sincronizar entre aparelhos';
   el('lgP').textContent=nova?'Escolha a nova senha da sua conta.':'Entre com a mesma conta no computador e no celular e o progresso aparece igual nos dois.';
   el('lgEmailL').hidden=nova;el('lgCriar').hidden=nova;el('lgEsq').hidden=nova;
   el('lgEntrar').textContent=nova?'Salvar senha':'Entrar';
   el('lgSenha').autocomplete=nova?'new-password':'current-password';
+  if(obrig){el('lgT').textContent='Entre na sua Trilha';el('lgP').textContent='Cada pessoa tem a própria conta. Entre com o seu e-mail e senha ou toque em “Criar conta”. Depois é só entrar com a mesma conta no celular e no computador.'}
+  el('lgX').hidden=obrig;
   el('lgMsg').textContent='';el('login').classList.add('on');
   (nova?el('lgSenha'):el('lgEmail')).focus();
 }
-const fecha=()=>el('login').classList.remove('on');
+const fecha=()=>{if(obrig)return;el('login').classList.remove('on')};
 async function acao(tipo){
   const em=el('lgEmail').value.trim(),se=el('lgSenha').value,msg=t=>{el('lgMsg').textContent=t};
   if(modo!=='nova'&&!/^\S+@\S+\.\S+$/.test(em))return msg('Digite o seu e-mail.');
@@ -850,7 +856,7 @@ async function sai(){
   const b=el('ctSair');b.disabled=true;b.textContent='Saindo…';
   if(Object.keys(out).length)await Promise.race([flush(),new Promise(r=>setTimeout(r,4000))]);
   try{const c=await loadLib();if(c)await Promise.race([c.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,4000))])}catch(e){}
-  put('trilha-uid',null);put('trilha-email',null);recarrega();
+  put('trilha-uid',null);put('trilha-email',null);put('trilha-semconta',null);recarrega();
 }
 function pinta(){
   const c=el('conta');if(!c)return;c.textContent='';
@@ -866,7 +872,9 @@ function inicia(){
   el('lgSenha').addEventListener('keydown',e=>{if(e.key==='Enter')acao('entrar')});
   el('login').addEventListener('click',e=>{if(e.target===el('login')&&!recupera)fecha()});
   if(email)el('lgEmail').value=email;
-  loadLib();
+  el('lgOff').onclick=()=>{put('trilha-semconta','1');obrig=false;el('login').classList.remove('on')};
+  if(!uid&&!get('trilha-semconta')&&!/type=recovery/.test(location.hash))abre('entrar');
+  loadLib().then(c=>{if(!c&&obrig)el('lgOff').hidden=false});
 }
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',inicia);else inicia();
 })();
