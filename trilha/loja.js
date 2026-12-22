@@ -94,6 +94,9 @@ const Loja = (() => {
   /* a seta que ensina a tocar na luz some depois de três toques neste aparelho */
   let toques = 0; try { toques = +localStorage.getItem('cp1-luz') || 0; } catch (e) { /* sem armazenamento */ }
   const tocouLuz = () => { toques++; try { localStorage.setItem('cp1-luz', toques); } catch (e) { /* sem armazenamento */ } };
+  /* o sinal de subir, na raiz, fica até a pessoa subir pelo caminho a primeira vez neste aparelho */
+  let subir = true; try { subir = !localStorage.getItem('cp1-subir'); } catch (e) { /* sem armazenamento */ }
+  const jaSubiu = () => { subir = false; try { localStorage.setItem('cp1-subir', '1'); } catch (e) { /* sem armazenamento */ } };
   /* backup: um arquivo com todo o progresso, para guardar e restaurar quando quiser */
   const backup = () => JSON.stringify({ app: 'trilha', v: 2, em: new Date().toISOString(), S, LOG, CFG, LIV, FLM, ARV });
   function restaura(txt) {
@@ -107,5 +110,5 @@ const Loja = (() => {
     ARV = j.ARV ? { c: j.ARV.c || {}, ritmo: j.ARV.ritmo || 5 } : { c: {}, ritmo: 5 }; gArv();
     local(); return true;
   }
-  return { backup, restaura, ensina: () => toques < 3, tocouLuz, foto, marca, nota, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
+  return { backup, restaura, ensinaSubir: () => subir, jaSubiu, ensina: () => toques < 3, tocouLuz, foto, marca, nota, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
 })();

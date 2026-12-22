@@ -147,7 +147,7 @@ class Component extends DCLogic {
   constructor(p) {
     super(p);
     this.state = Object.assign({ tela: 'entrada', aula: 0, livro: 'p1', aba: 'helio', som: false, voo: null, volta: 0, novo: 0, foco: 0, pop: '', festa: null, prova: null, carta: 0, parte: '', de: '', some: false, vis: {} }, Loja.foto());
-    this.rolo = (e) => { if (e && e !== this.el) e.addEventListener('scroll', () => { if (this.campo) this.campo.rola = e.scrollTop; this.liga(); }, { passive: true }); if (e && e !== this.el) { this.arrasta(e); e.addEventListener('click', (v) => this.tocaGalho(v)); } this.el = e; };
+    this.rolo = (e) => { if (e && e !== this.el) e.addEventListener('scroll', () => { if (this.campo) this.campo.rola = e.scrollTop; this.liga(); }, { passive: true }); if (e && e !== this.el) { this.arrasta(e); this.puxa(e); e.addEventListener('click', (v) => this.tocaGalho(v)); } this.el = e; };
     this.camada = (e) => { this.cam2 = e; };
     this.musRef = (e) => Musica.painel(e);
     this.contaRef = (e) => { if (e && window.trilhaSync) window.trilhaSync.pinta(); };
@@ -187,6 +187,19 @@ class Component extends DCLogic {
     e.addEventListener('pointermove', (v) => { if (x === null || !this.sub) return; const g = (v.clientX - x) * 0.008; this.sub.yaw -= g; this.sub.gy = -g * 40; x = v.clientX; }, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => e.addEventListener(n, () => { x = null; this.pega = false; }, { passive: true }));
   }
+  /* na raiz não há nada abaixo: deslizar o dedo para cima também sobe, em vez de não fazer nada */
+  puxa(e) {
+    let x = 0, y = 0, na = false, foi = false; const base = () => this.state.tela === 'caminho' && !this.state.voo && this.altura() < WG[0] + VAOG * 0.5;
+    e.addEventListener('touchstart', (v) => { x = v.touches[0].clientX; y = v.touches[0].clientY; na = v.touches.length === 1 && base(); foi = false; }, { passive: true });
+    e.addEventListener('touchmove', (v) => { if (!na) return; const dx = v.touches[0].clientX - x, dy = v.touches[0].clientY - y; if (dy >= 0 || Math.abs(dx) > -dy) { if (Math.abs(dx) + dy > 10) na = false; return; } if (v.cancelable) v.preventDefault(); if (dy < -28 && !foi) { foi = true; this.sobeUm(); } }, { passive: false });
+  }
+  /* sobe dois galhos a partir de onde se está */
+  sobeUm() {
+    const e = this.el; if (!e) return; this.olha = false; cancelAnimationFrame(this.sb);
+    const de = e.scrollTop, alvo = this.alvoDe(Math.min(WMAX, Math.max(this.altura(), WG[0]) + VAOG * 2)); if (this.campo && this.campo.calmo) { e.scrollTop = alvo; this.liga(); return; }
+    let t0 = 0; const f = (t) => { t0 = t0 || t; const u = Math.min(1, (t - t0) / 1500); e.scrollTop = de + (alvo - de) * (1 - Math.pow(1 - u, 3)); if (u < 1) this.sb = requestAnimationFrame(f); };
+    e.addEventListener('touchstart', () => cancelAnimationFrame(this.sb), { once: true, passive: true }); this.sb = requestAnimationFrame(f);
+  }
   /* tocar no símbolo também abre a aula */
   tocaGalho(ev) {
     const u = this.sub; if (!u || !u.pontas || this.state.voo || this.state.tela !== 'caminho' || (ev.target.closest && ev.target.closest('button'))) return; const b = u.cv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top; let m = null, d0 = 1e9;
@@ -202,6 +215,7 @@ class Component extends DCLogic {
     const n = subiu(s), voa = !!s.voo, ce = this.luzW();
     if (!u.desenha(dt, { alvo: this.altura(), luz: ce, at: voa ? -1 : n, cor: COR80[Math.min(79, n)], calmo: fixo, novo: s.novo ? OR.findIndex((a) => a.id === s.novo) : -1, cres: this.cr0 ? (t - this.cr0) / 1000 : 1, acesa: (j) => !!s.feita[OR[j].id], cruza: (i) => { if (this.campo) this.campo.p = 2.2; this.portal(i); } })) { if (!fixo) this.liga(); return; }
     this.poe(true); this.segue();
+    if (Loja.ensinaSubir() && !this.olha && !voa && u.cam > ce + VAOG * 1.2) { Loja.jaSubiu(); this.setState({}); }
     const f = WG.reduce((r, w, j) => Math.abs(w - u.cam) < Math.abs(WG[r] - u.cam) ? j : r, 0);
     if (!voa && !Loja.ensina() && !s.pop && t - (this.ft || 0) > (f > (this.fj === undefined ? -1 : this.fj) ? 2600 : 20000)) { this.fj = f; this.ft = t; this.frase(f); }
     if (f !== s.foco) { this.setState({ foco: f }); if (s.som && this.toca && t - (this.tn || 0) > 90) { this.tn = t; const h = [146.8, 174.6, 196, 220, 261.6][f % 5] * (1 + Math.floor(f / 27)); this.toca(h, h, this.ac.currentTime + 0.01, 0.05, 1.6); } }
@@ -232,9 +246,17 @@ class Component extends DCLogic {
     const e = this.el; if (!e) return;
     const alvo = this.alvoDe(wLuz(subiu(this.state))), calmo = this.campo && this.campo.calmo; cancelAnimationFrame(this.sb);
     if (!anima || calmo) { e.scrollTop = alvo; if (this.sub) this.sub.cam = null; this.liga(); return; }
+    if (anima === 'raiz' && Loja.ensinaSubir()) { this.mostraCaminho(alvo); return; }
     const de = anima === 'raiz' ? e.scrollHeight - e.clientHeight : e.scrollTop, dur = anima === 'raiz' ? 6500 : Math.min(4000, 900 + Math.abs(alvo - e.scrollTop) * 0.6); e.scrollTop = de; if (anima === 'raiz' && this.sub) this.sub.cam = null; let t0 = 0;
     const f = (t) => { t0 = t0 || t; const u = Math.min(1, (t - t0) / dur), q = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; e.scrollTop = de + (alvo - de) * q; if (u < 1) this.sb = requestAnimationFrame(f); };
     const para = () => cancelAnimationFrame(this.sb); e.addEventListener('touchstart', para, { once: true, passive: true }); e.addEventListener('wheel', para, { once: true, passive: true });
+    this.sb = requestAnimationFrame(f);
+  }
+  /* primeira vez: a vista sobe alguns galhos, mostra que o caminho segue, e volta para a luz */
+  mostraCaminho(alvo) {
+    const e = this.el, raiz = e.scrollHeight - e.clientHeight, alto = this.alvoDe(Math.min(WMAX, wLuz(subiu(this.state)) + VAOG * 3.4)), suave = (u) => u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; e.scrollTop = raiz; if (this.sub) this.sub.cam = null; this.olha = true; let t0 = 0;
+    const f = (t) => { t0 = t0 || t; const s = (t - t0) / 1000; e.scrollTop = s < 3 ? raiz + (alto - raiz) * suave(s / 3) : s < 3.3 ? alto : alto + (alvo - alto) * suave(Math.min(1, (s - 3.3) / 2)); if (s < 5.3) this.sb = requestAnimationFrame(f); else setTimeout(() => { this.olha = false; }, 600); };
+    const para = () => { if (this.olha) { cancelAnimationFrame(this.sb); this.olha = false; } }; e.addEventListener('touchstart', para, { once: true, passive: true }); e.addEventListener('wheel', para, { once: true, passive: true });
     this.sb = requestAnimationFrame(f);
   }
   /* frases ditas na palestra passam pelo olhar enquanto se sobe */
@@ -442,7 +464,7 @@ class Component extends DCLogic {
     const N = [['hoje', 'Hoje'], ['caminho', 'Caminho'], ['livros', 'Estante'], ['avanco', 'Árvore']];
     const pai = { aula: 'caminho', livro: 'livros' }[tela] || tela, fez = s.semana[(new Date().getDay() + 6) % 7];
     const fe = Object.assign({ g: 0, t: '', s: '', x: '' }, s.festa);
-    return { rolo: this.rolo, cv: this.cv, cor: tela === 'aula' ? COR80[OR.indexOf(a)] : corN, H: ALT, corH: corN + '55', cv3: this.cv3, camada: this.camada, galhos, ar, luz: faltam ? (faltam === 1 ? 'Falta 1 palestra' : 'Faltam ' + faltam + ' palestras') + ' até a iluminação.' : 'Você chegou à iluminação.', topoTx: faltam ? 'O topo da árvore. Faltam ' + faltam + '.' : 'Você chegou ao topo.', ondeEstou: () => this.sobe(true), okArvore: () => this.okArvore(), okO: s.voo || alt >= 80 ? 0 : 1, luzRot: alt >= 80 ? 'Iluminação' : 'Já assisti: ' + OR[nn].t, temVolta: !!s.volta, popY: eC ? 84 : 74, longe: Math.abs(s.foco - nn) > 1, foraC: !eC, volta: () => this.desfaz(), dentro: tela !== 'entrada' && !s.festa, eEntrada: tela === 'entrada', eCaminho: tela === 'caminho', eSubida: tela === 'caminho' && !s.festa, seta: Loja.ensina() && !s.voo && !s.pop && faltam > 0, frRef: this.frRef, numA: nn + 1, faltaB: faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'caminho completo', eHoje: tela === 'hoje', eAula: tela === 'aula', eLivros: tela === 'livros', eLivro: tela === 'livro', eAvanco: tela === 'avanco',
+    return { rolo: this.rolo, cv: this.cv, cor: tela === 'aula' ? COR80[OR.indexOf(a)] : corN, H: ALT, corH: corN + '55', cv3: this.cv3, camada: this.camada, galhos, ar, luz: faltam ? (faltam === 1 ? 'Falta 1 palestra' : 'Faltam ' + faltam + ' palestras') + ' até a iluminação.' : 'Você chegou à iluminação.', topoTx: faltam ? 'O topo da árvore. Faltam ' + faltam + '.' : 'Você chegou ao topo.', ondeEstou: () => this.sobe(true), okArvore: () => this.okArvore(), okO: s.voo || alt >= 80 ? 0 : 1, luzRot: alt >= 80 ? 'Iluminação' : 'Já assisti: ' + OR[nn].t, temVolta: !!s.volta, popY: eC ? 84 : 74, longe: Math.abs(s.foco - nn) > 1, foraC: !eC, volta: () => this.desfaz(), dentro: tela !== 'entrada' && !s.festa, eEntrada: tela === 'entrada', eCaminho: tela === 'caminho', eSubida: tela === 'caminho' && !s.festa, guia: Loja.ensinaSubir() && !s.voo && !s.pop && faltam > 0, sobeUm: () => this.sobeUm(), seta: !Loja.ensinaSubir() && Loja.ensina() && !s.voo && !s.pop && faltam > 0, frRef: this.frRef, numA: nn + 1, faltaB: faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'caminho completo', eHoje: tela === 'hoje', eAula: tela === 'aula', eLivros: tela === 'livros', eLivro: tela === 'livro', eAvanco: tela === 'avanco',
       som: s.som, somD: s.som ? 'M3 10V14M7.500 6V18M12 3V21M16.500 7V17M21 10V14' : 'M3 12V12.100M7.500 12V12.100M12 12V12.100M16.500 12V12.100M21 12V12.100', tocaSom: () => this.tocaSom(!s.som), entrar: () => { if (!Loja.pronto()) return; this.tocaSom(true); this.vai({ tela: 'caminho' }, 'raiz'); },
       espera: !Loja.pronto(), entraTx: Loja.pronto() ? (feitas ? 'Continuar a subir' : 'Começar a subir') : 'Abrindo a sua árvore…', seqH: seq === 1 ? '1 dia em sequência' : seq ? seq + ' dias em sequência' : 'Comece a sua sequência', sinc: Loja.sinc(), alerta: (window.trilhaSync && window.trilhaSync.msg()) || '', contaRef: this.contaRef, musRef: this.musRef, temRev: s.rever.length + s.relem.length > 0, revTx: !s.rever.length ? 'Tudo relembrado' : s.rever.length === 1 ? '1 palestra' : s.rever.length + ' palestras',
       rever: OR.filter((x) => s.relem.includes(x.id) || s.rever.slice(0, 5).includes(x.id)).map(({ id, t }) => { const on = s.relem.includes(id); return { t, on, bg: on ? '#ffffff' : 'transparent', op: on ? 1 : 0, rot: 'Relembrei: ' + t, abre: abre(id), vai: () => { Loja.marca('rev', id, !on); this.setState(Loja.foto()); if (!on) this.mostra('+10 XP'); } }; }),
