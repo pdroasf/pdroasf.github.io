@@ -29,7 +29,7 @@ const Loja = (() => {
   const dur = (id) => DUR[id] || S[id].dur || 0, visto = (id) => { const s = S[id], d = dur(id); return s.done ? d || s.pos : d ? Math.min(s.pos, d) : s.pos; };
   function mexe(id, fn) { const a = visto(id); fn(S[id]); S[id].t = Date.now(); const dl = visto(id) - a; if (dl) { const k = hoje(); LOG.d[k] = Math.max(0, (LOG.d[k] || 0) + dl); gLog(); } gAula(id); }
   const livDe = (t) => { const k = nrm(t); return Object.entries(LIV).find(([, v]) => v && nrm(v.titulo) === k); };
-  const revDue = (id) => { const s = S[id], r = s.rev || 0; if (!s.sum || !s.sumD || r >= 3) return null; const d = new Date((r === 0 ? s.sumD : s.revD || s.sumD) + 'T12:00:00'); d.setDate(d.getDate() + [1, 7, 30][r]); return hoje(d); };
+  const revDue = (id) => { const s = S[id], r = s.rev || 0, b = s.sumD || s.confD; if (!(s.sum || s.conf) || !b || r >= 3) return null; const d = new Date((r === 0 ? b : s.revD || b) + 'T12:00:00'); d.setDate(d.getDate() + [1, 7, 30][r]); return hoje(d); };
 
   function marca(g, k, on) {
     if (g === 'feita') mexe(k, (s) => {
