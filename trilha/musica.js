@@ -1,7 +1,7 @@
 /* Música da subida, em volta contínua. Ordem: o começo do arquivo escolhido neste aparelho,
    a música cifrada, se a conta da pessoa tem a chave, e, sem nenhum dos dois, o player oficial do YouTube. */
 const Musica = (() => {
-  const M = { id: 'e181cCI3VW4', ini: 0, fim: 29, versao: 2 };
+  const M = { id: 'e181cCI3VW4', ini: 0, fim: 29, versao: 3 };
   let yt = null, ok = false, quer = false, falhou = false, ouve = () => {}, tm = 0, tv = 0, tem = false, pronto = false, url = '', aviso = '', lugar = null, criou = false;
   /* um tocador só, do começo ao fim: o iPhone libera o som por elemento, no primeiro toque */
   const som = new Audio(), MUDO = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
@@ -18,7 +18,7 @@ const Musica = (() => {
     if (!quer || est() !== 1) return;
     if (t >= M.fim - 0.3) { yt.seekTo(M.ini, true); return; }
     /* entra e sai suave onde o aparelho deixa mudar o volume */
-    try { yt.setVolume(Math.round(80 * Math.max(0.05, Math.min(1, (t - M.ini + 0.3) / 1.5, (M.fim - t) / 2.5)))); } catch (e) { /* o iPhone não deixa */ }
+    try { yt.setVolume(Math.round(18 * Math.max(0.05, Math.min(1, (t - M.ini + 0.3) / 1.5, (M.fim - t) / 2.5)))); } catch (e) { /* o iPhone não deixa */ }
   }
   function prepara(f) {
     ouve = f; el('musicaX').onclick = desiste;
@@ -61,7 +61,7 @@ const Musica = (() => {
     const R = b.sampleRate, n = Math.min(b.length, Math.round(M.fim * R)), v = new DataView(new ArrayBuffer(44 + n * 4)), tx = (p, t) => { for (let i = 0; i < t.length; i++) v.setUint8(p + i, t.charCodeAt(i)); };
     tx(0, 'RIFF'); v.setUint32(4, 36 + n * 4, true); tx(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 2, true); v.setUint32(24, R, true); v.setUint32(28, R * 4, true); v.setUint16(32, 4, true); v.setUint16(34, 16, true); tx(36, 'data'); v.setUint32(40, n * 4, true);
     const e = b.getChannelData(0), d = b.numberOfChannels > 1 ? b.getChannelData(1) : e;
-    for (let i = 0; i < n; i++) { const g = 26000 * Math.min(1, i / R / 1.5, (n - i) / R / 2.5); v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, e[i])) * g, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, d[i])) * g, true); }
+    for (let i = 0; i < n; i++) { const g = 5200 * Math.min(1, i / R / 1.5, (n - i) / R / 2.5); v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, e[i])) * g, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, d[i])) * g, true); }
     return v.buffer;
   }
   async function usa(arq) {
