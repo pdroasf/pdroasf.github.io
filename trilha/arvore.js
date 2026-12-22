@@ -11,17 +11,17 @@ const XS = [50, 112, 228, 290, 228, 112];
 /* a árvore em três dimensões: o olhar fica embaixo, voltado para o alto, e gira em volta do tronco enquanto sobe */
 const NC = [0, 13, 27, 40, 53, 67, 80], centroDe = (j) => NC.reduce((r, n, i) => j >= n ? i : r, 0);
 const VAOG = 150, VAOC = 250, W0 = 120, WG = OR.map((a, j) => W0 + j * VAOG + (centroDe(j) + 1) * VAOC), WC = NC.map((n, i) => W0 + (n - 0.5) * VAOG + (i + 0.5) * VAOC), WMAX = WC[6] + 60, ALT = Math.round(WMAX * 0.72 + 700);
-const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.4;
+const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.56, PLACA = 166;
 const corW = (w) => { const n = WG.findIndex((g) => g > w); return COR80[n < 0 ? 79 : n]; };
 const PO = Array.from({ length: 110 }, (z, i) => { const f = (k) => { const v = Math.sin((i + 1) * k) * 43758.5; return v - Math.floor(v); }; return { a: f(12.9) * TAU, r: 50 + f(78.2) * 330, y: f(37.7) * 1500, v: 14 + f(5.3) * 40, s: 0.6 + f(91.1) * 1.3 }; });
 class Subida {
-  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.t = 0; this.cam = null; this.vel = 0; this.yaw = 0; this.rastro = []; this.flash = 0; }
+  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.t = 0; this.cam = null; this.vel = 0; this.yaw = 0; this.osc = 0; this.gy = 0; this.rastro = []; this.flash = 0; this.salto = 0; this.volta = 0; this.gate = 0; }
   /* ponto do mundo (raio, ângulo, altura) para a tela */
   p(r, a, y) {
     const x = r * Math.cos(a), z = r * Math.sin(a), dy = y - this.cam, d = 540 + z * 0.743 + dy * 0.669; if (d < 70) return null;
     const s = this.f / d; return [this.cx + x * s, this.cy - (dy * 0.743 - z * 0.669) * s, s];
   }
-  ang(y) { return (y - this.cam) / VAOG * GIRO + this.yaw + Math.sin(this.t * 0.35) * 0.05; }
+  ang(y) { return (y - this.cam) / VAOG * GIRO + this.yaw + this.osc + this.volta; }
   linha(ps) { const g = this.g; let m = false; for (const q of ps) { if (!q) { m = false; continue; } if (m) g.lineTo(q[0], q[1]); else { g.moveTo(q[0], q[1]); m = true; } } }
   traco(ps, cor, l, al) { const g = this.g; g.beginPath(); this.linha(ps); g.strokeStyle = cor; g.lineWidth = l; g.globalAlpha = al; g.stroke(); }
   anel(y, r, n, amp, fase, cor, l, al) { const q = [], N = Math.max(84, n * 9), a0 = this.ang(y) + fase; for (let i = 0; i <= N; i++) { const a = i / N * TAU; q.push(this.p(r * (1 + amp * Math.cos(n * a)), a + a0, y)); } this.traco(q, cor, l, al); }
@@ -33,10 +33,10 @@ class Subida {
   desenha(dt, o) {
     const c = this.cv, g = this.g, W = c.clientWidth, H = c.clientHeight; if (!W || !H) return false;
     if (dt) { this.md = (this.md || 0.016) * 0.95 + dt * 0.05; if (this.md > 0.026 && !this.leve) this.leve = true; } const q = Math.min(window.devicePixelRatio || 1, this.leve ? 1.25 : 2); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
-    this.t += dt; const ant = this.cam === null ? o.alvo : this.cam;
+    this.t += dt; this.osc = o.calmo ? 0 : 0.17 * Math.sin(this.t * 0.42) + 0.06 * Math.sin(this.t * 0.93); const ant = this.cam === null ? o.alvo : this.cam;
     this.cam = this.cam === null || !dt ? o.alvo : ant + (o.alvo - ant) * (1 - Math.exp(-dt * 9)); if (dt) this.vel += ((this.cam - ant) / dt - this.vel) * Math.min(1, dt * 8);
-    const vn = Math.min(1, Math.abs(this.vel) / 1500), k = Math.max(0.72, Math.min(1.12, H / 780, Math.max(0.8, W / 410))); this.vn = vn; this.f = 540 * k * (1 - 0.2 * vn); this.cx = W / 2; this.cy = H * 0.63; this.k = k; this.flash *= Math.exp(-dt * 3);
-    for (let i = 0; i < 7; i++) if ((ant - WC[i]) * (this.cam - WC[i]) < 0) { this.flash = 1; if (o.cruza) o.cruza(i); }
+    const vn = Math.min(1, Math.abs(this.vel) / 1500), k = Math.max(0.72, Math.min(1.12, H / 780, Math.max(0.8, W / 410))); this.vn = vn; this.salto *= Math.exp(-dt * 1.25); this.volta = TAU * (1 - Math.pow(1 - this.salto, 2)) * -1; this.f = 540 * k * (1 - 0.2 * vn) * (1 - 0.3 * Math.sin(Math.PI * Math.min(1, this.salto))); this.cx = W / 2; this.cy = H * (0.63 + (o.calmo ? 0 : 0.008 * Math.sin(this.t * 0.6))); this.k = k; this.flash *= Math.exp(-dt * 3);
+    for (let i = 0; i < 7; i++) if ((ant - WC[i]) * (this.cam - WC[i]) < 0) { this.flash = 1; this.gate = i; if (!o.calmo) this.salto = 1; if (o.cruza) o.cruza(i); }
     g.setTransform(q, 0, 0, q, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
     const cam = this.cam, neb = (y) => Math.max(0, Math.min(1, (y - cam + 420) / 200)) * Math.exp(-Math.max(0, y - cam) / 900);
     /* a luz do alto */
@@ -48,6 +48,10 @@ class Subida {
     /* centros: discos de onda que o olhar atravessa */
     WC.forEach((y, i) => { const e = neb(y); if (e < 0.02 || y > cam + 2600) return; const on = y <= o.luz + 1, cor = on ? COR7[i] : '#ffffff', al = e * (on ? 0.95 : 0.3), n = PET[i];
       [[26, 0.1], [58, 0.24], [92, 0.2], [128, 0.16], [172, 0.1], [215, 0.06]].forEach(([r, am], z) => { const m = r * (1 + 0.03 * Math.sin(this.t * 1.6 - z)); this.anel(y, m, n, am, this.t * (z % 2 ? 0.22 : -0.16) + z * Math.PI / n, cor, on ? 1.6 : 1, al * (1 - z * 0.1)); if (on && z < 4) this.anel(y, m, n, am, this.t * (z % 2 ? 0.22 : -0.16) + z * Math.PI / n, cor, 8, al * 0.12); }); });
+    /* portais: em volta de cada centro, um túnel de arcos que se abre quando o olhar chega e gira em sentidos opostos */
+    WC.forEach((y, i) => { const d = y - cam; if (d < -330 || d > 1500) return; const on = y <= o.luz + 1, cor = on ? COR7[i] : '#ffffff', n = PET[i], ab = Math.max(0, 1 - Math.abs(d) / 1300);
+      for (let z = -5; z <= 5; z++) { const yy = y + z * 34, e = neb(yy) * ab, b = 1 - Math.abs(z) / 6; if (e < 0.02) continue; const R = 238 + 34 * Math.cos(z * 0.6 + this.t * 0.8), gi = this.t * (z % 2 ? 0.3 : -0.3) + z * 0.16; this.anel(yy, R, n, 0.09, gi, cor, (on ? 1.8 : 1) + b, e * b * (on ? 0.8 : 0.22)); if (on && !this.leve) this.anel(yy, R, n, 0.09, gi, cor, 10, e * b * 0.12); }
+      const c0 = this.p(0, 0, y); if (c0 && d > 0) { const R = 250 * c0[2], pe = Math.max(0, 1 - d / 900), gr = g.createRadialGradient(c0[0], c0[1], 0, c0[0], c0[1], R); gr.addColorStop(0, on ? cor : '#a9a6b4'); gr.addColorStop(0.55, (on ? cor : '#a9a6b4') + '33'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.globalAlpha = pe * (on ? 0.34 : 0.12) * (1 + 0.12 * Math.sin(this.t * 2)); g.fillRect(c0[0] - R, c0[1] - R, R * 2, R * 2); } });
     /* raízes */
     if (cam < 900) for (let i = 0; i < 11; i++) { const a = i / 11 * TAU, ps = []; for (let u = 0; u <= 10; u++) { const v = u / 10; ps.push(this.p(12 + 260 * v * v + 20 * v, a + 0.5 * Math.sin(v * 3 + i), 30 - 150 * v - 30 * Math.sin(v * 5 + i))); } this.traco(ps, COR7[0], 9, 0.13); this.traco(ps, COR7[0], 1.5, 0.9); }
     /* tronco em tripla hélice, com a energia subindo */
@@ -71,6 +75,10 @@ class Subida {
     PO.forEach((p) => { const y = cam - 420 + (((p.y + this.t * p.v - cam) % 1500) + 1500) % 1500, a = p.a + this.ang(y), A = this.p(p.r, a, y), B = this.p(p.r, a, y - 2 - this.vel * 0.045); if (A && B) this.traco([A, B], corW(Math.max(0, y)), p.s * A[2] * 1.3, 0.75 * neb(y)); });
     /* rastro da bola de luz */
     const ra = this.rastro; for (let i = 1; i < ra.length; i++) { const A = this.p(...ra[i - 1]), B = this.p(...ra[i]); if (A && B) { this.traco([A, B], o.cor, 16 * i / ra.length, 0.28 * i / ra.length); this.traco([A, B], '#ffffff', 5 * i / ra.length, 0.9 * i / ra.length); } }
+    /* a travessia: raios que passam pelo olhar e ondas que se abrem, na forma do centro atravessado */
+    if (this.salto > 0.03) { const v = 1 - this.salto, cor = COR7[this.gate], n = PET[this.gate], x0 = W / 2, y0 = H * 0.42, D = Math.hypot(W, H) * 0.62;
+      for (let i = 0; i < 64; i++) { const q3 = PO[i], a = q3.a + v * 0.5, u = (q3.s * 0.7 + v * (1.1 + q3.v / 40)) % 1.25, d0 = D * u * u, d1 = D * Math.pow(u + 0.05 + 0.16 * this.salto, 2); this.traco([[x0 + Math.cos(a) * d0, y0 + Math.sin(a) * d0], [x0 + Math.cos(a) * d1, y0 + Math.sin(a) * d1]], i % 3 ? cor : '#ffffff', 0.8 + 2.4 * u, this.salto * Math.min(1, u * 1.6) * 0.9); }
+      for (let z = 0; z < 4; z++) { const u = v * 1.5 - z * 0.16; if (u <= 0 || u > 1.2) continue; const q3 = [], N = n * 10; for (let i = 0; i <= N; i++) { const a = i / N * TAU + v * (z % 2 ? 1.2 : -1.2), R = D * u * (1 + 0.1 * Math.cos(n * (i / N * TAU))); q3.push([x0 + Math.cos(a) * R, y0 + Math.sin(a) * R]); } this.traco(q3, z ? cor : '#ffffff', 5 * (1.2 - u), this.salto * (1.2 - u)); } }
     if (this.flash > 0.02) { const R = H * 0.55 * (1.35 - this.flash * 0.6), gr = g.createRadialGradient(W / 2, this.cy, 0, W / 2, this.cy, R); gr.addColorStop(0, corW(cam)); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.globalAlpha = this.flash * 0.34; g.fillRect(0, 0, W, H); }
     /* altura: uma linha fina à direita, da raiz à luz */
     const x = W - 12, a0 = 130, a1 = H - 130, hy = (w) => a1 - (a1 - a0) * w / WMAX; this.traco([[x, a0], [x, a1]], '#ffffff', 1, 0.2); this.traco([[x, hy(Math.min(o.luz, WMAX))], [x, a1]], o.cor, 2, 0.9); WC.forEach((w, i) => { g.beginPath(); g.arc(x, hy(w), 2.6, 0, TAU); g.fillStyle = w <= o.luz + 1 ? COR7[i] : '#77747f'; g.globalAlpha = 1; g.fill(); }); g.beginPath(); g.arc(x, hy(cam), 5, 0, TAU); g.strokeStyle = '#ffffff'; g.lineWidth = 1.5; g.globalAlpha = 1; g.stroke();
@@ -164,7 +172,7 @@ class Component extends DCLogic {
   /* arrastar para o lado gira a árvore; ao soltar, ela volta devagar */
   arrasta(e) {
     let x = null; e.addEventListener('pointerdown', (v) => { x = v.clientX; this.pega = true; }, { passive: true });
-    e.addEventListener('pointermove', (v) => { if (x === null || !this.sub) return; this.sub.yaw -= (v.clientX - x) * 0.008; x = v.clientX; }, { passive: true });
+    e.addEventListener('pointermove', (v) => { if (x === null || !this.sub) return; const g = (v.clientX - x) * 0.008; this.sub.yaw -= g; this.sub.gy = -g * 40; x = v.clientX; }, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => e.addEventListener(n, () => { x = null; this.pega = false; }, { passive: true }));
   }
   liga() { if (!this.qd) this.qd = requestAnimationFrame((t) => this.quadro(t)); }
@@ -172,25 +180,34 @@ class Component extends DCLogic {
     this.qd = 0; const s = this.state, u = this.sub, e = this.el; if (!u || !e || s.tela !== 'caminho' || s.festa) { this.qt = 0; return; }
     const fixo = !!(this.campo && this.campo.calmo), dt = fixo ? 0 : Math.min(0.05, this.qt ? (t - this.qt) / 1000 : 0.016); this.qt = t;
     if (this.vooF) this.vooF(t);
-    if (!this.pega) u.yaw *= Math.exp(-dt * 1.6);
+    if (!this.pega) { u.yaw += u.gy * dt; u.gy *= Math.exp(-dt * 3); u.yaw *= Math.exp(-dt * 1.1); }
     const n = subiu(s), voa = !!s.voo, ce = this.luzW();
-    if (!u.desenha(dt, { alvo: this.altura(), luz: ce, at: voa ? -1 : n, cor: COR80[Math.min(79, n)], calmo: fixo, novo: s.novo ? OR.findIndex((a) => a.id === s.novo) : -1, cres: this.cr0 ? (t - this.cr0) / 1000 : 1, acesa: (j) => !!s.feita[OR[j].id], folhas: (j) => estr(s, OR[j].id), cruza: () => { if (this.campo) this.campo.p = 1.8; this.sino(220); } })) { if (!fixo) this.liga(); return; }
-    this.poe(); this.segue();
+    if (!u.desenha(dt, { alvo: this.altura(), luz: ce, at: voa ? -1 : n, cor: COR80[Math.min(79, n)], calmo: fixo, novo: s.novo ? OR.findIndex((a) => a.id === s.novo) : -1, cres: this.cr0 ? (t - this.cr0) / 1000 : 1, acesa: (j) => !!s.feita[OR[j].id], folhas: (j) => estr(s, OR[j].id), cruza: (i) => { if (this.campo) this.campo.p = 2.2; this.portal(i); } })) { if (!fixo) this.liga(); return; }
+    this.poe(true); this.segue();
     const f = WG.reduce((r, w, j) => Math.abs(w - u.cam) < Math.abs(WG[r] - u.cam) ? j : r, 0);
     if (f !== s.foco) { this.setState({ foco: f }); if (s.som && this.toca && t - (this.tn || 0) > 90) { this.tn = t; const h = [146.8, 174.6, 196, 220, 261.6][f % 5] * (1 + Math.floor(f / 27)); this.toca(h, h, this.ac.currentTime + 0.01, 0.05, 1.6); } }
     if (this.vento && s.som) this.vento.gain.setTargetAtTime((this.semMusica ? 0.05 : 0.004) + 0.2 * u.vn, this.ac.currentTime, 0.12);
     if (!fixo) this.liga();
   }
   /* títulos, bola de luz e topo acompanham a árvore */
-  poe() {
+  poe(risca) {
     const u = this.sub, L = this.cam2, e = this.el; if (!u || !L || !e || u.cam === null || !u.pontas) return;
     const off = u.cv.clientHeight - e.clientHeight, W = u.cv.clientWidth, luz = this.luzW();
+    /* da mais perto para a mais longe; quem encostaria em outra sobe um pouco */
+    const placas = [...L.children].filter((b) => b.dataset.j !== undefined).map((b) => ({ b, j: +b.dataset.j, dy: (WG[+b.dataset.j] - u.cam) / VAOG })).sort((a, b) => Math.abs(a.dy) - Math.abs(b.dy)), topo = [1e4, 1e4], base = [-1e4, -1e4];
+    for (const { b, j, dy } of placas) {
+      const p = u.pontas[j], la = j % 2, h = p ? b.offsetHeight : 0, z = p ? Math.max(0.8, Math.min(1.04, p[2] / u.k * (dy > 0 ? 1 - dy * 0.04 : 1))) : 1;
+      let o = p ? Math.max(0, Math.min(1, (dy < 0 ? 1.55 + dy : 2.6 - dy * 0.8) * (1.5 - Math.abs(u.yaw) * 1.3) * (1 - u.salto * 1.6))) : 0, y = p ? p[1] - off - 26 * z : 0;
+      if (p && dy >= 0 && y > topo[la] - 10) y = topo[la] - 10; if (p && dy < 0 && y - h * z < base[la] + 10) o = 0; if (y - h * z < 14) o = 0;
+      b.style.opacity = o.toFixed(2); b.style.pointerEvents = o > 0.3 ? 'auto' : 'none'; if (!p || !o) continue;
+      if (o > 0.1) { topo[la] = Math.min(topo[la], y - h * z); base[la] = Math.max(base[la], y); }
+      const x = la ? Math.min(W - 26, Math.max(p[0] + 6, W / 2 + 6 + PLACA * z)) - PLACA : Math.max(16, Math.min(p[0] - 6, W / 2 - 6 - PLACA * z));
+      if (risca) { const cor = b.dataset.cor, x1 = la ? Math.max(x + PLACA * (1 - z) + 20, Math.min(x + PLACA - 20, p[0])) : Math.max(x + 20, Math.min(x + PLACA * z - 20, p[0])); u.traco([p, [x1, y + off]], cor, 1.4, o * 0.75); }
+      b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - h).toFixed(1) + 'px) perspective(620px) rotateY(' + ((la ? -1 : 1) * 13 - (u.osc + u.yaw) * 58).toFixed(1) + 'deg) rotateX(' + Math.max(-14, Math.min(16, dy * 5 + u.vn * 10)).toFixed(1) + 'deg) scale(' + z.toFixed(3) + ')';
+    }
     for (const b of L.children) {
-      if (b.dataset.j !== undefined) {
-        const j = +b.dataset.j, p = u.pontas[j], dy = (WG[j] - u.cam) / VAOG, o = p ? Math.max(0, Math.min(1, (dy < 0 ? 1.5 + dy : 1.35 - dy * 0.42) * (1.4 - Math.abs(u.yaw) * 1.6))) : 0, z = p ? Math.max(0.72, Math.min(1.06, p[2] / u.k)) : 1, h = b.offsetHeight;
-        b.style.opacity = o.toFixed(2); b.style.pointerEvents = o > 0.35 ? 'auto' : 'none'; if (!p) continue;
-        const x = j % 2 ? Math.min(W - 26, Math.max(p[0] + 6, W / 2 + 8 + 158 * z)) - 158 : Math.max(16, Math.min(p[0] - 6, W / 2 - 8 - 158 * z)); b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (p[1] - off - h - 30 * z).toFixed(1) + 'px) scale(' + z.toFixed(3) + ')';
-      } else if (b.dataset.luz) { const p = u.p(this.lr || 0, this.la || 0, luz); b.style.visibility = p ? 'visible' : 'hidden'; if (p) b.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + (p[1] - off).toFixed(1) + 'px) scale(' + Math.max(0.35, Math.min(1.25, p[2] / u.k)).toFixed(3) + ')'; } else { b.style.opacity = Math.max(0, 1 - (WMAX - u.cam) / 420).toFixed(2); b.style.transform = 'translateY(28px)'; }
+      if (b.dataset.j !== undefined) continue;
+      if (b.dataset.luz) { const p = u.p(this.lr || 0, this.la || 0, luz); b.style.visibility = p ? 'visible' : 'hidden'; if (p) b.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + (p[1] - off).toFixed(1) + 'px) scale(' + Math.max(0.35, Math.min(1.25, p[2] / u.k)).toFixed(3) + ')'; } else { b.style.opacity = Math.max(0, 1 - (WMAX - u.cam) / 420).toFixed(2); b.style.transform = 'translateY(28px)'; }
     }
   }
   sobe(anima) {
@@ -212,7 +229,7 @@ class Component extends DCLogic {
     Loja.marca('feita', id, true);
     this.setState(Object.assign(Loja.foto(), { novo: id }), () => this.voa(j, () => {
       if (subiu(this.state) >= 80) { this.setState({ festa: { g: 6, t: 'Iluminação', s: 'Você chegou ao topo da árvore. As oitenta palestras estão em você.', x: '+' + dif + ' XP' } }); return; }
-      this.mostra((ce ? 'Um centro se acendeu  ' : '') + '+' + dif + ' XP', id);
+      this.mostra((ce ? 'Portal aberto  ' : '') + '+' + dif + ' XP', id);
     }));
   }
   voa(de, fim) {
@@ -235,6 +252,8 @@ class Component extends DCLogic {
     });
   }
   sino(f) { if (this.state.som && this.toca) { const t = this.ac.currentTime + 0.02; this.toca(f, f, t, 0.12, 4); this.toca(f * 2.71, f * 2.71, t, 0.03, 2.4); } }
+  /* cada portal soa mais alto que o anterior: uma nota grave que sobe e um acorde que se abre */
+  portal(i) { if (!this.state.som || !this.toca) return; const t = this.ac.currentTime + 0.02, f = 146.8 * Math.pow(2, [0, 2, 4, 5, 7, 9, 12][i] / 12); this.toca(f / 2, f, t, 0.16, 3.5); [1, 1.5, 2, 3].forEach((m, z) => this.toca(f * m, f * m, t + 0.12 * z, 0.07 / (1 + z * 0.4), 4.5)); }
   desfaz() { const id = this.state.volta; clearTimeout(this.tm); Loja.marca('feita', id, false); this.setState(Object.assign(Loja.foto(), { pop: '', volta: 0 }), () => { this.visto = subiu(this.state); this.sobe(true); }); }
   componentWillUnmount() { cancelAnimationFrame(this.qd); if (this.campo) this.campo.fim(); clearTimeout(this.tm); clearInterval(this.ti); cancelAnimationFrame(this.sb); if (this.ac) this.ac.close(); }
   /* Sons da própria Trilha: notas dos galhos, sinos e vento da subida. A base grave, o tambor e as taças só tocam se a música do YouTube não puder tocar. */
@@ -303,7 +322,7 @@ class Component extends DCLogic {
     const alt = subiu(s), nn = Math.min(79, alt), corN = COR80[nn], eC = tela === 'caminho';
     const galhos = !eC ? [] : OR.map((a, j) => {
       const ok = !!s.feita[a.id], cur = a.id === at.id && !s.voo, k = estr(s, a.id).filter(Boolean).length;
-      return { j, al: j % 2 ? 'right' : 'left', or: j % 2 ? 'right bottom' : 'left bottom', t: a.t, s: k === 3 ? 'Galho inteiro' : ok ? k + ' de 3 folhas' : cur ? 'Assistiu? Toque na luz' : a.d ? hm(a.d) : '', sc: ok || cur ? COR80[j] : '#c2becb', rot: a.t + ', ' + k + ' de 3 folhas', abre: abre(a.id) };
+      return { j, al: j % 2 ? 'right' : 'left', or: j % 2 ? 'right bottom' : 'left bottom', t: a.t, n: 'Palestra ' + (j + 1) + (a.d ? '  ·  ' + hm(a.d) : ''), s: k === 3 ? 'Galho inteiro' : ok ? k + ' de 3 folhas' : cur ? 'Abrir palestra  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: a.t + ', ' + k + ' de 3 folhas', abre: abre(a.id) };
     }).slice(Math.max(0, s.foco - 1), s.foco + 4);
     const cheia = tela === 'entrada', ar = { off: '', r: RAI }; COR7.forEach((c, i) => { ar['g' + i] = ''; ar['t' + i] = TRO[i] || ''; ar['o' + i] = cheia || alt >= NC[i] ? 1 : 0.16; });
     if (cheia || tela === 'avanco') GAL.forEach((d, j) => { if (cheia || s.feita[OR[j].id]) ar['g' + Math.round(j / 79 * 6)] += d; else ar.off += d; });
