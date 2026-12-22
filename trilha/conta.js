@@ -3,6 +3,8 @@
 const SB_URL='https://ulpeomnrbzbnclfebwmy.supabase.co',SB_KEY='sb_publishable_r8OEWnJ6PdIpkxSkVO3ZZw_CJ-lMRBn',TAB='trilha_docs',LIB='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2';
 const get=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
 const put=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}};
+/* link pessoal da música: quem abre por ele sempre vê em que conta está */
+const CONV=(/^#m=([\w-]{20,})$/.exec(location.hash)||[])[1]||'';
 const uid=get('trilha-uid'),email=get('trilha-email')||'';
 const clone=v=>JSON.parse(JSON.stringify(v));
 const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
@@ -83,7 +85,10 @@ function migra(){
   if(get('trilha-mig-'+uid))return;
   let j=null;try{j=JSON.parse(get('cp1-v1')||'null')}catch(e){}
   const temDados=j&&(Object.values(j.S||{}).some(s=>s&&Object.keys(s).some(k=>s[k]))||Object.keys(j.LIV||{}).length||Object.keys(j.FLM||{}).length||Object.keys((j.LOG&&j.LOG.d)||{}).length);
-  if(temDados&&!confirm('Este aparelho já tem progresso da Trilha salvo. Juntar esse progresso à conta '+(nomeConta(email)||'que acabou de entrar')+'?\n\nToque em Cancelar se esse progresso for de outra pessoa.'))j=null;
+  if(temDados&&!confirm('Este aparelho já tem progresso da Trilha salvo. Juntar esse progresso à conta '+(nomeConta(email)||'que acabou de entrar')+'?\n\nToque em Cancelar se esse progresso for de outra pessoa.')){
+    /* fica guardado à parte, e a conta abre só com o que é dela */
+    put('cp1-v1-antes',get('cp1-v1'));put('cp1-v1',null);put('cp1-arv',null);put('cp1-orac',null);put('trilha-mig-'+uid,'1');recarrega();return;
+  }
   if(j){
     const add=(p,v)=>{if(!cache.has(p)&&!out[p]&&!mortos.has(p)){cache.set(p,v);out[p]={v}}};
     Object.keys(j.S||{}).forEach(id=>{const s=j.S[id];if(s&&Object.keys(s).some(k=>s[k]))add('aulas/'+id,s)});
@@ -185,16 +190,17 @@ const el=id=>document.getElementById(id);
 let modo='entrar';
 let obrig=false;
 function abre(m){
-  modo=m||'entrar';const nova=modo==='nova';obrig=!uid&&!nova&&!get('trilha-semconta');
+  modo=m||'entrar';const nova=modo==='nova',ja=modo==='ja';el('lgEmailL').style.display=ja||nova?'none':'';el('lgSenha').parentNode.style.display=ja?'none':'';el('lgCriar').hidden=!ja;el('lgCriar').textContent='Entrar com outra conta';obrig=!uid&&!nova&&!get('trilha-semconta');
   el('lgT').textContent=nova?'Definir nova senha':'Sincronizar entre aparelhos';
   el('lgP').textContent=nova?'Escolha a nova senha da sua conta.':'Entre com a mesma conta no computador e no celular e o progresso aparece igual nos dois.';
-  el('lgEmailL').hidden=nova;el('lgEsq').hidden=nova;
+  el('lgEsq').hidden=nova||ja;
   el('lgEntrar').textContent=nova?'Salvar senha':'Entrar';
   el('lgSenha').autocomplete=nova?'new-password':'current-password';
   if(obrig){el('lgT').textContent='Entre na sua Trilha';el('lgP').textContent='Cada pessoa tem a própria conta. Entre com o seu usuário e senha. Depois é só entrar com a mesma conta no celular e no computador.'}
-  el('lgX').hidden=obrig;
+  if(ja){el('lgT').textContent='Você está na conta '+nomeConta(email);el('lgP').textContent='Este aparelho já entrou com essa conta. Para usar outra, toque em “Entrar com outra conta”. O progresso daqui continua salvo.';el('lgEntrar').textContent='Continuar como '+nomeConta(email)}
+  el('lgX').hidden=obrig||ja;
   el('lgMsg').textContent='';el('login').classList.add('on');
-  (nova?el('lgSenha'):el('lgEmail')).focus();
+  (ja?el('lgEntrar'):nova?el('lgSenha'):el('lgEmail')).focus();
 }
 const fecha=()=>{if(obrig)return;el('login').classList.remove('on')};
 async function acao(tipo){
@@ -215,11 +221,15 @@ async function acao(tipo){
   }catch(e){msg(erro(e))}
   bts.forEach(b=>b.disabled=false);
 }
-async function sai(){
-  const b=el('ctSair');b.disabled=true;b.textContent='Saindo…';
+async function sai(b){
+  b.disabled=true;b.textContent='Saindo…';
   if(Object.keys(out).length)await Promise.race([flush(),new Promise(r=>setTimeout(r,4000))]);
   try{const c=await loadLib();if(c)await Promise.race([c.auth.signOut({scope:'local'}),new Promise(r=>setTimeout(r,4000))])}catch(e){}
-  put('trilha-uid',null);put('trilha-email',null);put('trilha-semconta',null);recarrega();
+  put('trilha-uid',null);put('trilha-email',null);put('trilha-semconta',null);
+  /* já está tudo na conta (ou na fila dela): a próxima pessoa começa com o aparelho limpo */
+  if(real){put('cp1-v1',null);put('cp1-arv',null);put('cp1-orac',null)}
+  if(CONV)put('trilha-convite',CONV);
+  recarrega();
 }
 function pinta(){
   const c=el('conta');if(!c)return;c.textContent='';
@@ -227,7 +237,7 @@ function pinta(){
   if(uid){const s=document.createElement('span');s.className='mut';s.textContent='Conta: '+(nomeConta(email)||'conectada');c.appendChild(s);
     if(semSessao&&sb)c.appendChild(bt('Entrar de novo','ctEntrar',()=>abre('entrar')));
     else c.appendChild(bt('Trocar senha','ctSenha',()=>abre('nova')));
-    c.appendChild(bt('Sair','ctSair',sai))}
+    c.appendChild(bt('Sair','ctSair',()=>sai(el('ctSair'))))}
   else c.appendChild(bt('Entrar para sincronizar','ctEntrar',()=>abre('entrar')));
   if(typeof Loja==='undefined')return;
   /* backup do progresso: baixar um arquivo e restaurar a partir dele */
@@ -246,12 +256,14 @@ function pinta(){
 }
 function inicia(){
   pinta();
-  el('lgEntrar').onclick=()=>acao('entrar');el('lgCriar').onclick=()=>acao('criar');el('lgEsq').onclick=()=>acao('esq');el('lgX').onclick=fecha;
+  el('lgEntrar').onclick=()=>modo==='ja'?fecha():acao('entrar');el('lgCriar').onclick=()=>modo==='ja'?sai(el('lgCriar')):acao('criar');el('lgEsq').onclick=()=>acao('esq');el('lgX').onclick=fecha;
   el('lgSenha').addEventListener('keydown',e=>{if(e.key==='Enter')acao('entrar')});
   el('login').addEventListener('click',e=>{if(e.target===el('login')&&!recupera)fecha()});
   if(email)el('lgEmail').value=nomeConta(email);
   el('lgOff').onclick=()=>{put('trilha-semconta','1');obrig=false;el('login').classList.remove('on')};
-  if(!uid&&!get('trilha-semconta')&&!/type=recovery/.test(location.hash))abre('entrar')
+  if(CONV&&!uid)put('trilha-semconta',null);
+  if(CONV&&uid)abre('ja');
+  else if(!uid&&!get('trilha-semconta')&&!/type=recovery/.test(location.hash))abre('entrar')
   loadLib().then(c=>{if(!c&&obrig)el('lgOff').hidden=false});
 }
 window.trilhaSync.pinta=pinta;window.trilhaSync.uid=uid;
