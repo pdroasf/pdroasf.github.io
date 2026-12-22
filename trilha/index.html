@@ -845,7 +845,7 @@ async function acao(tipo){
   const bruto=el('lgEmail').value.trim(),em=modo==='nova'?email:paraEmail(bruto),se0=el('lgSenha').value,se=senhaDe(em,se0),msg=t=>{el('lgMsg').textContent=t};
   if(modo!=='nova'&&(!bruto||!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)))return msg('Digite o seu usuário.');
   if(tipo==='esq'&&ehUsu(em))return msg('Para trocar a senha, peça a quem criou o seu usuário. Depois de entrar, use “Trocar senha”.');
-  if(tipo!=='esq'&&se.length<6)return msg('A senha precisa ter pelo menos '+(ehUsu(em)?6-SUF_U.length:6)+' caracteres.');
+  if(tipo!=='esq'&&!se0)return msg('Digite a senha.');
   const bts=[...el('login').querySelectorAll('button')];bts.forEach(b=>b.disabled=true);msg('Um instante…');
   try{
     const c=await loadLib();if(!c)throw new Error('network');
