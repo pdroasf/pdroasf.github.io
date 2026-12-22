@@ -37,7 +37,8 @@ const Loja = (() => {
     });
     else if (g === 'conf') mexe(k, (s) => { s.conf = !!on; s.confD = on ? hoje() : ''; });
     else if (g === 'res') mexe(k, (s) => { s.sum = !!on; s.sumD = on ? hoje() : ''; if (!on) { s.rev = 0; s.revD = ''; } });
-    else if (g === 'rev') mexe(k, (s) => { s.rev = Math.min(3, (s.rev || 0) + 1); s.revD = hoje(); });
+    else if (g === 'cartaF' || g === 'mapaF') mexe(k, (s) => { s[g] = !!on; s[g + 'D'] = on ? hoje() : ''; });
+    else if (g === 'rev') mexe(k, (s) => { if (on === false) { s.rev = Math.max(0, (s.rev || 0) - 1); s.revD = s.revA || ''; } else { s.revA = s.revD || ''; s.rev = Math.min(3, (s.rev || 0) + 1); s.revD = hoje(); } });
     else if (g === 'lido') { if (on) ARV.c[k] = 1; else delete ARV.c[k]; gArv(); }
     else if (g === 'ind') {
       const i = +k.slice(1);
@@ -54,14 +55,16 @@ const Loja = (() => {
 
   /* retrato do progresso no formato que a tela usa */
   function foto() {
-    const o = { feita: {}, conf: {}, res: {}, txt: {}, nota: {}, extra: {}, lido: Object.assign({}, ARV.c), ind: {}, ritmo: ARV.ritmo, revs: 0, outros: 0, rever: [] }, hj = hoje(), dias = new Set();
-    ORD.forEach((id) => { const s = S[id]; if (s.done) o.feita[id] = 1; if (s.conf) o.conf[id] = 1; if (s.sum) o.res[id] = 1; o.txt[id] = s.r1 || ''; if (s.qzD) o.nota[id] = [s.qz, s.qzM]; o.extra[id] = [s.r2, s.r3, s.r4]; o.revs += Math.min(3, s.rev || 0); const r = revDue(id); if (r && r <= hj) o.rever.push(id); [s.doneD, s.confD, s.qzD, s.sumD, s.revD].forEach((d) => d && dias.add(d)); });
+    const o = { feita: {}, conf: {}, res: {}, txt: {}, nota: {}, extra: {}, lido: Object.assign({}, ARV.c), ind: {}, ritmo: ARV.ritmo, revs: 0, outros: 0, rever: [], relem: [], cartaF: {}, mapaF: {} }, hj = hoje(), dias = new Set();
+    ORD.forEach((id) => { const s = S[id]; if (s.done) o.feita[id] = 1; if (s.conf) o.conf[id] = 1; if (s.sum) o.res[id] = 1; if (s.cartaF) o.cartaF[id] = 1; if (s.mapaF) o.mapaF[id] = 1; o.txt[id] = s.r1 || ''; if (s.qzD) o.nota[id] = [s.qz, s.qzM]; o.extra[id] = [s.r2, s.r3, s.r4]; o.revs += Math.min(3, s.rev || 0); const r = revDue(id); if (r && r <= hj) o.rever.push(id); else if (s.rev && s.revD === hj) o.relem.push(id); [s.doneD, s.confD, s.qzD, s.sumD, s.revD, s.cartaFD, s.mapaFD].forEach((d) => d && dias.add(d)); });
     [LOG.d, LOG.r].forEach((m) => Object.keys(m || {}).forEach((d) => { if (m[d] > 0) dias.add(d); }));
     const ja = new Set(); HL.forEach((b, i) => { const e = livDe(b[0]); if (e && e[1].st === 'lido') { o.ind['l' + i] = 1; ja.add(e[0]); } }); HF.forEach((m, i) => { if (FLM[i]) o.ind['f' + i] = 1; });
     o.outros = Object.keys(LIV).filter((k) => LIV[k] && LIV[k].st === 'lido' && !ja.has(k)).length;
     const d = new Date(); let n = 0; if (!dias.has(hoje(d))) d.setDate(d.getDate() - 1); while (dias.has(hoje(d))) { n++; d.setDate(d.getDate() - 1); } o.seq = n;
     const g = new Date(); g.setDate(g.getDate() - (g.getDay() + 6) % 7); o.semana = [0, 1, 2, 3, 4, 5, 6].map((i) => { const x = new Date(g); x.setDate(g.getDate() + i); return dias.has(hoje(x)); });
-    o.hj = { feita: ORD.some((id) => S[id].done && S[id].doneD === hj), conf: ORD.some((id) => S[id].conf && S[id].confD === hj), res: ORD.some((id) => S[id].sum && S[id].sumD === hj) };
+    /* a última feita hoje, para o check de Hoje poder ser desmarcado */
+    const ult = (c, d) => ORD.filter((id) => S[id][c] && S[id][d] === hj).sort((a, b) => S[b].t - S[a].t)[0] || 0;
+    o.hj = { feita: ult('done', 'doneD'), conf: ult('conf', 'confD'), res: ORD.some((id) => S[id].sum && S[id].sumD === hj) };
     return o;
   }
 

@@ -1,5 +1,5 @@
-const C='trilha-v22';
-const ARQ=['./','./index.html','./painel.html','./conta.js?v=22','./dados.js?v=22','./mini.js?v=22','./loja.js?v=22','./musica.js?v=22','./aulas.js?v=22','./simbolos.js?v=22','./arvore.js?v=22','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const C='trilha-v23';
+const ARQ=['./','./index.html','./painel.html','./conta.js?v=23','./dados.js?v=23','./mini.js?v=23','./loja.js?v=23','./musica.js?v=23','./aulas.js?v=23','./simbolos.js?v=23','./arvore.js?v=23','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
