@@ -229,6 +229,20 @@ function pinta(){
     else c.appendChild(bt('Trocar senha','ctSenha',()=>abre('nova')));
     c.appendChild(bt('Sair','ctSair',sai))}
   else c.appendChild(bt('Entrar para sincronizar','ctEntrar',()=>abre('entrar')));
+  if(typeof Loja==='undefined')return;
+  /* backup do progresso: baixar um arquivo e restaurar a partir dele */
+  const bx=document.createElement('span');bx.className='backup';bx.style.cssText='margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center';
+  const tx=document.createElement('span');tx.className='mut';tx.style.cssText='flex-basis:100%;font-size:13px';tx.textContent='Backup: baixe um arquivo com todo o seu progresso para guardar.';
+  const arq=document.createElement('input');arq.type='file';arq.accept='application/json,.json';arq.hidden=true;
+  bx.appendChild(tx);
+  bx.appendChild(bt('Baixar backup','bkExp',()=>{const nome='trilha-backup-'+(nomeConta(email)||'aparelho').replace(/[^\w.-]+/g,'_')+'-'+new Date().toISOString().slice(0,10)+'.json';
+    const u=URL.createObjectURL(new Blob([Loja.backup()],{type:'application/json'})),a=document.createElement('a');a.href=u;a.download=nome;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),1500);tx.textContent='Backup baixado: '+nome}));
+  bx.appendChild(bt('Restaurar backup','bkImp',()=>arq.click()));
+  arq.onchange=()=>{const f=arq.files&&arq.files[0];arq.value='';if(!f)return;const r=new FileReader();
+    r.onload=()=>{if(!confirm('Restaurar este backup? O progresso atual desta conta será substituído pelo do arquivo.'))return;
+      if(!Loja.restaura(String(r.result))){tx.textContent='Este arquivo não é um backup da Trilha.';return}
+      tx.textContent='Backup restaurado. Atualizando…';setTimeout(()=>location.reload(),2000)};r.readAsText(f)};
+  bx.appendChild(arq);c.appendChild(bx);
 }
 function inicia(){
   pinta();
