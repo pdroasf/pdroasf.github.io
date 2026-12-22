@@ -15,7 +15,7 @@ const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TA
 const corW = (w) => { const n = WG.findIndex((g) => g > w); return COR80[n < 0 ? 79 : n]; };
 const PO = Array.from({ length: 110 }, (z, i) => { const f = (k) => { const v = Math.sin((i + 1) * k) * 43758.5; return v - Math.floor(v); }; return { a: f(12.9) * TAU, r: 50 + f(78.2) * 330, y: f(37.7) * 1500, v: 14 + f(5.3) * 40, s: 0.6 + f(91.1) * 1.3 }; });
 class Subida {
-  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.t = 0; this.cam = null; this.vel = 0; this.yaw = 0; this.osc = 0; this.gy = 0; this.rastro = []; this.flash = 0; this.salto = 0; this.volta = 0; this.gate = 0; }
+  constructor(cv) { this.cv = cv; this.g = cv.getContext('2d'); this.t = 0; this.cam = null; this.vel = 0; this.yaw = 0; this.osc = 0; this.gy = 0; this.rastro = []; this.flash = 0; this.salto = 0; this.volta = 0; this.gate = 0; this.trac = TEMA.map(([n]) => new Path2D(SIMB[n])); }
   /* ponto do mundo (raio, ângulo, altura) para a tela */
   p(r, a, y) {
     const x = r * Math.cos(a), z = r * Math.sin(a), dy = y - this.cam, d = 540 + z * 0.743 + dy * 0.669; if (d < 70) return null;
@@ -29,6 +29,13 @@ class Subida {
     const g = this.g, r1 = r + 26 * k, b = this.p(r, a, y), t = this.p(r1 + 6 * k, a + da * 0.12, y + 24 * k), e = this.p(r1 - 12 * k, a + da * 0.12 - 0.1, y + 16 * k), h = this.p(r1 - 6 * k, a + da * 0.12 + 0.13, y + 6 * k); if (!b || !t || !e || !h) return;
     g.beginPath(); g.moveTo(b[0], b[1]); g.quadraticCurveTo(e[0], e[1], t[0], t[1]); g.quadraticCurveTo(h[0], h[1], b[0], b[1]);
     if (on) { g.fillStyle = cor; g.globalAlpha = al * 0.55; g.fill(); } g.strokeStyle = on ? cor : '#ffffff'; g.lineWidth = 1.2 * b[2]; g.globalAlpha = on ? al : al * 0.4; g.stroke();
+  }
+  /* o símbolo da palestra na ponta do galho, sempre de frente para quem olha */
+  simbolo(p, j, cor, on, at, al) {
+    if (!p) return; const g = this.g, k = 0.92 * p[2] / this.k * (at ? 1.12 + 0.05 * Math.sin(this.t * 2.2) : 1), d = this.trac[j]; if (!d) return;
+    g.save(); g.translate(p[0], p[1]); g.scale(k, k); g.translate(-24, -24);
+    g.globalCompositeOperation = 'source-over'; g.beginPath(); g.arc(24, 24, 32, 0, TAU); g.fillStyle = '#08080d'; g.globalAlpha = al * 0.88; g.fill(); g.strokeStyle = on || at ? cor : '#ffffff'; g.lineWidth = 1.2; g.globalAlpha = al * (on || at ? 0.8 : 0.3); g.stroke(); g.globalCompositeOperation = 'lighter';
+    if (on || at) { g.lineWidth = 7; g.globalAlpha = al * 0.2; g.stroke(d); } g.strokeStyle = on || at ? cor : '#e8e4f0'; g.lineWidth = 1.9; g.globalAlpha = al * (on || at ? 1 : 0.6); g.stroke(d); g.restore();
   }
   desenha(dt, o) {
     const c = this.cv, g = this.g, W = c.clientWidth, H = c.clientHeight; if (!W || !H) return false;
@@ -62,15 +69,16 @@ class Subida {
     }
     for (let h = 0; h < 7; h++) { const y = (this.t * 420 + h * 360) % 2520 + Math.max(0, cam - 500); if (y > o.luz || o.calmo) continue; const ps = []; for (let u = 0; u < 9; u++) { const w = y - u * 11; ps.push(this.p(20 - 9 * w / WMAX, w * 0.021 + (h % 3) * TAU / 3 + this.ang(w) + this.t * 0.25, w)); } const s = ps[0] ? ps[0][2] : 1; this.traco(ps, '#ffffff', 2.6 * s, 0.85 * Math.exp(-Math.max(0, y - cam) / 900)); }
     /* galhos: cada um nasce girado em relação ao de baixo */
-    this.pontas = {};
+    this.pontas = {}; const pend = [];
     for (let j = 0; j < 80; j++) {
       const y = WG[j]; if (y < cam - 380 || y > cam + 2300) continue;
-      const e = neb(y), on = o.acesa(j), k3 = o.folhas(j), cor = COR80[j], a = this.ang(y) + (j % 2 ? 0 : Math.PI), bal = Math.sin(this.t * 0.9 + j) * 3, cres = j === o.novo ? Math.min(1, o.cres) : 1, pt = (u) => this.p(10 + 150 * u, a + 0.16 * Math.sin(u * 3) * (j % 3 - 1), y + 30 * u * u + 12 * Math.sin(u * 4) + bal * u);
+      const e = neb(y), on = o.acesa(j), cor = COR80[j], a = this.ang(y) + (j % 2 ? 0 : Math.PI), bal = Math.sin(this.t * 0.9 + j) * 3, cres = j === o.novo ? Math.min(1, o.cres) : 1, pt = (u) => this.p(10 + 150 * u, a + 0.16 * Math.sin(u * 3) * (j % 3 - 1), y + 30 * u * u + 12 * Math.sin(u * 4) + bal * u);
       const base = [], br = []; for (let u = 0; u <= 10; u++) { base.push(pt(u / 10)); br.push(pt(u / 10 * cres)); } const s = base[0] ? base[0][2] : 1;
       if (!on || cres < 1) this.traco(base, '#ffffff', j === o.at ? 1.8 * s : 1.1 * s, e * (j === o.at ? 0.9 : 0.3)); if (on) { this.traco(br, cor, 10 * s, 0.15 * e); this.traco(br, cor, 2.2 * s, e); }
-      [[0.42, 1], [0.7, -1]].forEach(([u, d], z) => { const vis = on && cres > u, r = 10 + 150 * u, yy = y + 30 * u * u + 12 * Math.sin(u * 4) + bal * u, a1 = a + 0.16 * Math.sin(u * 3) * (j % 3 - 1), ps = [0, 0.5, 1].map((v) => this.p(r + 26 * v, a1 + d * 0.42 * v, yy + 14 * v * v)); this.traco(ps, vis ? cor : '#ffffff', 1.3 * s, e * (vis ? 0.9 : 0.25)); this.folha(r + 26, a1 + d * 0.42, yy + 14, d, cor, k3[z + 1] && cres === 1, e, 1); });
-      const u = 1, ap = a + 0.16 * Math.sin(3) * (j % 3 - 1); this.folha(160, ap, y + 30 + 12 * Math.sin(4) + bal, 0, cor, k3[0] && cres === 1, e, 1.25); this.pontas[j] = pt(1);
+      [[0.42, 1], [0.7, -1]].forEach(([u, d], z) => { const vis = on && cres > u, r = 10 + 150 * u, yy = y + 30 * u * u + 12 * Math.sin(u * 4) + bal * u, a1 = a + 0.16 * Math.sin(u * 3) * (j % 3 - 1), ps = [0, 0.5, 1].map((v) => this.p(r + 26 * v, a1 + d * 0.42 * v, yy + 14 * v * v)); this.traco(ps, vis ? cor : '#ffffff', 1.3 * s, e * (vis ? 0.9 : 0.25)); this.folha(r + 26, a1 + d * 0.42, yy + 14, d, cor, on && cres === 1, e, 1); });
+      this.pontas[j] = pt(1); pend.push([this.pontas[j], j, TOM[TEMA[j][0]] || cor, on && cres === 1, j === o.at, e]);
     }
+    pend.reverse().forEach((x) => this.simbolo(...x));
     /* centelhas: ficam para trás quando se sobe */
     PO.forEach((p) => { const y = cam - 420 + (((p.y + this.t * p.v - cam) % 1500) + 1500) % 1500, a = p.a + this.ang(y), A = this.p(p.r, a, y), B = this.p(p.r, a, y - 2 - this.vel * 0.045); if (A && B) this.traco([A, B], corW(Math.max(0, y)), p.s * A[2] * 1.3, 0.75 * neb(y)); });
     /* rastro da bola de luz */
@@ -135,11 +143,12 @@ class Campo {
 class Component extends DCLogic {
   constructor(p) {
     super(p);
-    this.state = Object.assign({ tela: 'entrada', aula: 0, livro: 'p1', aba: 'helio', som: false, voo: null, volta: 0, novo: 0, foco: 0, pop: '', festa: null }, Loja.foto());
-    this.rolo = (e) => { if (e && e !== this.el) e.addEventListener('scroll', () => { if (this.campo) this.campo.rola = e.scrollTop; this.liga(); }, { passive: true }); if (e && e !== this.el) this.arrasta(e); this.el = e; };
+    this.state = Object.assign({ tela: 'entrada', aula: 0, livro: 'p1', aba: 'helio', som: false, voo: null, volta: 0, novo: 0, foco: 0, pop: '', festa: null, prova: null, carta: 0 }, Loja.foto());
+    this.rolo = (e) => { if (e && e !== this.el) e.addEventListener('scroll', () => { if (this.campo) this.campo.rola = e.scrollTop; this.liga(); }, { passive: true }); if (e && e !== this.el) { this.arrasta(e); e.addEventListener('click', (v) => this.tocaGalho(v)); } this.el = e; };
     this.camada = (e) => { this.cam2 = e; };
     this.musRef = (e) => Musica.painel(e);
     this.contaRef = (e) => { if (e && window.trilhaSync) window.trilhaSync.pinta(); };
+    this.frRef = (e) => { this.fr = e; };
     this.cv3 = (e) => { this.sub = e ? new Subida(e) : null; if (e) { this.liga(); setTimeout(() => this.liga(), 60); } };
     this.visto = subiu(this.state);
     this.cv = (e) => { if (e && !this.campo) { this.campo = new Campo(e, false); this.rege(); } };
@@ -175,6 +184,12 @@ class Component extends DCLogic {
     e.addEventListener('pointermove', (v) => { if (x === null || !this.sub) return; const g = (v.clientX - x) * 0.008; this.sub.yaw -= g; this.sub.gy = -g * 40; x = v.clientX; }, { passive: true });
     ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => e.addEventListener(n, () => { x = null; this.pega = false; }, { passive: true }));
   }
+  /* tocar no símbolo também abre a aula */
+  tocaGalho(ev) {
+    const u = this.sub; if (!u || !u.pontas || this.state.voo || this.state.tela !== 'caminho' || (ev.target.closest && ev.target.closest('button'))) return; const b = u.cv.getBoundingClientRect(), x = ev.clientX - b.left, y = ev.clientY - b.top; let m = null, d0 = 1e9;
+    Object.keys(u.pontas).forEach((j) => { const p = u.pontas[j]; if (!p || Math.abs(WG[j] - u.cam) > VAOG * 2.6) return; const d = Math.hypot(p[0] - x, p[1] - y); if (d < Math.max(24, 32 * p[2] / u.k) && d < d0) { d0 = d; m = j; } });
+    if (m !== null) this.vai({ tela: 'aula', aula: OR[m].id });
+  }
   liga() { if (!this.qd) this.qd = requestAnimationFrame((t) => this.quadro(t)); }
   quadro(t) {
     this.qd = 0; const s = this.state, u = this.sub, e = this.el; if (!u || !e || s.tela !== 'caminho' || s.festa) { this.qt = 0; return; }
@@ -182,9 +197,10 @@ class Component extends DCLogic {
     if (this.vooF) this.vooF(t);
     if (!this.pega) { u.yaw += u.gy * dt; u.gy *= Math.exp(-dt * 3); u.yaw *= Math.exp(-dt * 1.1); }
     const n = subiu(s), voa = !!s.voo, ce = this.luzW();
-    if (!u.desenha(dt, { alvo: this.altura(), luz: ce, at: voa ? -1 : n, cor: COR80[Math.min(79, n)], calmo: fixo, novo: s.novo ? OR.findIndex((a) => a.id === s.novo) : -1, cres: this.cr0 ? (t - this.cr0) / 1000 : 1, acesa: (j) => !!s.feita[OR[j].id], folhas: (j) => estr(s, OR[j].id), cruza: (i) => { if (this.campo) this.campo.p = 2.2; this.portal(i); } })) { if (!fixo) this.liga(); return; }
+    if (!u.desenha(dt, { alvo: this.altura(), luz: ce, at: voa ? -1 : n, cor: COR80[Math.min(79, n)], calmo: fixo, novo: s.novo ? OR.findIndex((a) => a.id === s.novo) : -1, cres: this.cr0 ? (t - this.cr0) / 1000 : 1, acesa: (j) => !!s.feita[OR[j].id], cruza: (i) => { if (this.campo) this.campo.p = 2.2; this.portal(i); } })) { if (!fixo) this.liga(); return; }
     this.poe(true); this.segue();
     const f = WG.reduce((r, w, j) => Math.abs(w - u.cam) < Math.abs(WG[r] - u.cam) ? j : r, 0);
+    if (!voa && !Loja.ensina() && !s.pop && t - (this.ft || 0) > (f > (this.fj === undefined ? -1 : this.fj) ? 2600 : 9000)) { this.fj = f; this.ft = t; this.frase(f); }
     if (f !== s.foco) { this.setState({ foco: f }); if (s.som && this.toca && t - (this.tn || 0) > 90) { this.tn = t; const h = [146.8, 174.6, 196, 220, 261.6][f % 5] * (1 + Math.floor(f / 27)); this.toca(h, h, this.ac.currentTime + 0.01, 0.05, 1.6); } }
     if (this.vento && s.som) this.vento.gain.setTargetAtTime((this.semMusica ? 0.05 : 0.004) + 0.2 * u.vn, this.ac.currentTime, 0.12);
     if (!fixo) this.liga();
@@ -197,12 +213,12 @@ class Component extends DCLogic {
     const placas = [...L.children].filter((b) => b.dataset.j !== undefined).map((b) => ({ b, j: +b.dataset.j, dy: (WG[+b.dataset.j] - u.cam) / VAOG })).sort((a, b) => Math.abs(a.dy) - Math.abs(b.dy)), topo = [1e4, 1e4], base = [-1e4, -1e4];
     for (const { b, j, dy } of placas) {
       const p = u.pontas[j], la = j % 2, h = p ? b.offsetHeight : 0, z = p ? Math.max(0.8, Math.min(1.04, p[2] / u.k * (dy > 0 ? 1 - dy * 0.04 : 1))) : 1;
-      let o = p ? Math.max(0, Math.min(1, (dy < 0 ? 1.55 + dy : 2.6 - dy * 0.8) * (1.5 - Math.abs(u.yaw) * 1.3) * (1 - u.salto * 1.6))) : 0, y = p ? p[1] - off - 26 * z : 0;
+      let o = p ? Math.max(0, Math.min(1, (dy < 0 ? 1.55 + dy : 2.6 - dy * 0.8) * (1.5 - Math.abs(u.yaw) * 1.3) * (1 - u.salto * 1.6))) : 0, y = p ? p[1] - off - 38 * z : 0; if (this.vooF) o *= 0.3;
       if (p && dy >= 0 && y > topo[la] - 10) y = topo[la] - 10; if (p && dy < 0 && y - h * z < base[la] + 10) o = 0; if (y - h * z < 14) o = 0;
       b.style.opacity = o.toFixed(2); b.style.pointerEvents = o > 0.3 ? 'auto' : 'none'; if (!p || !o) continue;
       if (o > 0.1) { topo[la] = Math.min(topo[la], y - h * z); base[la] = Math.max(base[la], y); }
       const x = la ? Math.min(W - 26, Math.max(p[0] + 6, W / 2 + 6 + PLACA * z)) - PLACA : Math.max(16, Math.min(p[0] - 6, W / 2 - 6 - PLACA * z));
-      if (risca) { const cor = b.dataset.cor, x1 = la ? Math.max(x + PLACA * (1 - z) + 20, Math.min(x + PLACA - 20, p[0])) : Math.max(x + 20, Math.min(x + PLACA * z - 20, p[0])); u.traco([p, [x1, y + off]], cor, 1.4, o * 0.75); }
+      if (risca) { const cor = b.dataset.cor, x1 = la ? Math.max(x + PLACA * (1 - z) + 20, Math.min(x + PLACA - 20, p[0])) : Math.max(x + 20, Math.min(x + PLACA * z - 20, p[0])); u.traco([[p[0], p[1] - 29.5 * p[2] / u.k], [x1, y + off]], cor, 1.4, o * 0.75); }
       b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - h).toFixed(1) + 'px) perspective(620px) rotateY(' + ((la ? -1 : 1) * 13 - (u.osc + u.yaw) * 58).toFixed(1) + 'deg) rotateX(' + Math.max(-14, Math.min(16, dy * 5 + u.vn * 10)).toFixed(1) + 'deg) scale(' + z.toFixed(3) + ')';
     }
     for (const b of L.children) {
@@ -218,6 +234,12 @@ class Component extends DCLogic {
     const f = (t) => { t0 = t0 || t; const u = Math.min(1, (t - t0) / dur), q = u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; e.scrollTop = de + (alvo - de) * q; if (u < 1) this.sb = requestAnimationFrame(f); };
     const para = () => cancelAnimationFrame(this.sb); e.addEventListener('touchstart', para, { once: true, passive: true }); e.addEventListener('wheel', para, { once: true, passive: true });
     this.sb = requestAnimationFrame(f);
+  }
+  /* frases ditas na palestra passam pelo olhar enquanto se sobe */
+  frase(j, alto) {
+    const b = this.fr, a = AULAS[j]; if (!b || !a || !b.animate) return; const n = this.nf = (this.nf || 0) + 1, f = a.f[n % a.f.length][0], calmo = this.campo && this.campo.calmo;
+    b.textContent = '“' + f + '”'; b.className = alto ? 'frase alta' : 'frase'; if (this.fa) this.fa.cancel(); this.ft = performance.now();
+    this.fa = b.animate(calmo ? [{ opacity: 0 }, { opacity: 1, offset: 0.2 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }] : [{ opacity: 0, transform: 'translateY(46px) scale(.72)', filter: 'blur(8px)' }, { opacity: 1, transform: 'translateY(8px) scale(.98)', filter: 'blur(0)', offset: 0.24 }, { opacity: 1, transform: 'translateY(-10px) scale(1.03)', filter: 'blur(0)', offset: 0.76 }, { opacity: 0, transform: 'translateY(-64px) scale(1.22)', filter: 'blur(8px)' }], { duration: alto ? 2700 : 5200, easing: 'linear' });
   }
   /* o ok na própria árvore: o galho acende e a luz flutua pelo tronco até o próximo */
   okArvore() {
@@ -239,10 +261,11 @@ class Component extends DCLogic {
     this.setState({ voo: { de } }, () => {
       const dur = Math.min(6000, 2100 + (y1 - y0) * 3.2), voltas = Math.max(1, Math.round((y1 - y0) / 220)); let t0 = 0, segura = true;
       const solta = () => { segura = false; }; e.addEventListener('touchstart', solta, { once: true, passive: true }); e.addEventListener('wheel', solta, { once: true, passive: true });
-      const r0 = e.scrollTop, r1 = this.alvoDe(y1);
+      const r0 = e.scrollTop, r1 = this.alvoDe(y1), fs = [de, de].slice(0, dur > 4600 ? 2 : 1); let fi = 0; this.fj = para;
       this.vooF = (t) => {
         t0 = t0 || t; const v = Math.max(0, Math.min(1, (t - t0 - 350) / (dur - 350))), q = -(Math.cos(Math.PI * v) - 1) / 2;
         this.lw = y0 + (y1 - y0) * q; this.lr = 74 * Math.sin(Math.PI * v); this.la = -Math.PI / 2 + q * voltas * TAU; if (segura) e.scrollTop = r0 + (r1 - r0) * q;
+        if (fi < fs.length && t - t0 > 250 + fi * 2500) this.frase(fs[fi++], true);
         u.rastro.push([this.lr, this.la, this.lw]); if (u.rastro.length > 34) u.rastro.shift();
         if (v < 1) return;
         this.vooF = null; this.lr = 0; u.rastro = []; e.removeEventListener('touchstart', solta); e.removeEventListener('wheel', solta); this.sino(587.3); this.campo.p = 1.4;
@@ -305,34 +328,55 @@ class Component extends DCLogic {
       const ce = centrosDe(n), x = '+' + dif + ' XP';
       if (g === 'feita' && subiu(n) === 80) o.festa = { g: 6, t: 'Iluminação', s: 'Você chegou ao topo da árvore. As oitenta palestras estão em você.', x };
       else if (g === 'feita' && ce > centrosDe(s)) o.festa = { g: ce, t: 'Um centro se acendeu', s: 'A energia subiu mais um trecho do tronco.', x };
-      else if (a && estr(n, aula).every(Boolean) && !estr(s, aula).every(Boolean)) o.festa = { g: centroDe(OR.indexOf(a)), t: 'Galho inteiro', s: a.t, x: '+100 XP' };
+      else if (a && estr(n, aula).every(Boolean) && !estr(s, aula).every(Boolean)) o.festa = { g: centroDe(OR.indexOf(a)), t: 'Aula completa', s: a.t, x: '+100 XP' };
       else if (nvB > nvA) o.festa = { g: centroDe(Math.min(79, subiu(n))), t: 'Nível ' + (nvB + 1), s: 'Você está mais alto na árvore.', x };
       else this.mostra(x);
     }
     if (o.festa) { clearTimeout(this.tm); o.pop = ''; }
     this.setState(o);
   }
+  /* questionário: uma pergunta por vez, com as respostas embaralhadas a cada rodada */
+  comeca(id) { const q = AULAS[OR.findIndex((a) => a.id === id)].q; this.setState({ prova: { id, i: 0, ac: 0, esc: -1, rev: [], ord: q.map(() => [0, 1, 2, 3].map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) } }); }
+  responde(k) {
+    const p = this.state.prova, q = AULAS[OR.findIndex((a) => a.id === p.id)].q[p.i]; if (p.esc >= 0) return; const ok = p.ord[p.i][k] === 0;
+    if (this.campo) this.campo.p = ok ? 1.2 : 0.2; if (ok) this.sino(440 + 40 * p.ac);
+    this.setState({ prova: Object.assign({}, p, { esc: k, ac: p.ac + (ok ? 1 : 0), rev: ok ? p.rev : [...p.rev, q[1]] }) }, () => this.olha('explica', 'nearest'));
+  }
+  olha(id, onde) { const h = document.getElementById(id); if (h) h.scrollIntoView({ block: onde, behavior: this.campo && this.campo.calmo ? 'auto' : 'smooth' }); }
+  segueProva() {
+    const p = this.state.prova, s = this.state; if (p.i < 9) { this.setState({ prova: Object.assign({}, p, { i: p.i + 1, esc: -1 }) }, () => { const h = document.getElementById('prova'); if (h) h.focus({ preventScroll: true }); this.olha('prova', 'start'); }); return; }
+    const nova = !s.conf[p.id]; Loja.nota(p.id, p.ac); const o = Loja.foto(); if (this.campo) this.campo.p = 1.8; this.sino(587.3);
+    this.setState(Object.assign(o, { prova: Object.assign({}, p, { fim: true }) }), () => this.olha('nota', 'start')); if (nova) this.mostra('+20 XP');
+  }
+  provaVals(p, A) {
+    if (!p) return { pFim: false, pVai: false, ops: [] }; const L4 = 'ABCD', q = A.q[p.i], ord = p.ord[p.i], resp = p.esc >= 0, ok = resp && ord[p.esc] === 0;
+    if (p.fim) return { pVai: false, pFim: true, pNota: p.ac, pMsg: p.ac === 10 ? 'Você entendeu tudo. Esta aula já é sua.' : p.ac >= 7 ? 'Você entendeu a aula. Falta só um detalhe ou outro.' : p.ac >= 4 ? 'O principal está aí. Vale rever alguns trechos.' : 'Esta aula pede mais uma escuta. Ela vai render mais da próxima vez.', pRev: p.rev.length ? 'Para rever em ' + A.l + ': p. ' + [...new Set(p.rev)].join(', ') + '.' : '', pDe: () => this.comeca(p.id), ops: [] };
+    return { pFim: false, pVai: true, pOnde: 'Pergunta ' + (p.i + 1) + ' de 10', pPc: (p.i + (resp ? 1 : 0)) * 10, pQ: q[0], pResp: resp, pOk: ok ? 'Isso mesmo.' : 'A resposta é a letra ' + L4[ord.indexOf(0)] + '.', pEx: q[6], pPg: A.l + ', p. ' + q[1], pSeg: p.i < 9 ? 'Próxima pergunta' : 'Ver quanto acertei', pSegue: () => this.segueProva(),
+      ops: ord.map((v, k) => { const c = resp && v === 0, e = resp && k === p.esc && v; return { l: c ? '✓' : e ? '✕' : L4[k], t: q[2 + v], bd: c ? '#7fe3a6' : e ? '#ff9a8a' : 'rgba(255,255,255,.4)', bg: c ? 'rgba(127,227,166,.16)' : e ? 'rgba(255,154,138,.14)' : 'rgba(4,4,6,.7)', cl: c ? '#7fe3a6' : e ? '#ff9a8a' : '#ffffff', o: resp && !c && !e ? 0.6 : 1, trava: resp, vai: () => this.responde(k) }; }) };
+  }
+  cartaVals(a, A) { const ab = !!A && this.state.carta === a.id; return { temCarta: !!A, cFec: !!A && !ab, cAb: ab, cAbre: () => { this.sino(392); this.setState({ carta: a.id }); }, cTx: A ? A.c.map((t) => ({ t })) : [], cPe: A ? A.e : '' }; }
   renderVals() {
     const s = this.state, tela = s.tela, abre = (id) => () => this.vai({ tela: 'aula', aula: id });
     const xp = xpDe(s), nv = Math.floor(xp / 250) + 1, seq = s.seq;
     const feitas = OR.filter((a) => s.feita[a.id]).length, faltam = 80 - feitas, at = OR.find((a) => !s.feita[a.id]) || OR[79];
     const dt = new Date(); dt.setDate(dt.getDate() + Math.ceil(faltam / s.ritmo * 7));
     const fim = dt.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-    const AP = tela === 'aula' ? 'rgba(255,255,255,.7)' : 'rgba(255,255,255,.34)', folhas = (id, cor) => estr(s, id).reduce((o, on, i) => { o['f' + i] = on ? cor + '66' : 'transparent'; o['s' + i] = on ? cor : AP; return o; }, {});
+    
     const alt = subiu(s), nn = Math.min(79, alt), corN = COR80[nn], eC = tela === 'caminho';
     const galhos = !eC ? [] : OR.map((a, j) => {
       const ok = !!s.feita[a.id], cur = a.id === at.id && !s.voo, k = estr(s, a.id).filter(Boolean).length;
-      return { j, al: j % 2 ? 'right' : 'left', or: j % 2 ? 'right bottom' : 'left bottom', t: a.t, n: 'Palestra ' + (j + 1) + (a.d ? '  ·  ' + hm(a.d) : ''), s: k === 3 ? 'Galho inteiro' : ok ? k + ' de 3 folhas' : cur ? 'Abrir palestra  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: a.t + ', ' + k + ' de 3 folhas', abre: abre(a.id) };
+      return { j, al: j % 2 ? 'right' : 'left', or: j % 2 ? 'right bottom' : 'left bottom', t: a.t, n: j + 1, n2: 'de 80', ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: k === 3 ? 'Aula completa' : s.nota[a.id] ? 'Acertou ' + s.nota[a.id][1] + ' de 10' : ok ? 'Assistida' : cur ? 'Abrir aula  ›' : TEMA[j][1], lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id) };
     }).slice(Math.max(0, s.foco - 1), s.foco + 4);
     const cheia = tela === 'entrada', ar = { off: '', r: RAI }; COR7.forEach((c, i) => { ar['g' + i] = ''; ar['t' + i] = TRO[i] || ''; ar['o' + i] = cheia || alt >= NC[i] ? 1 : 0.16; });
     if (cheia || tela === 'avanco') GAL.forEach((d, j) => { if (cheia || s.feita[OR[j].id]) ar['g' + Math.round(j / 79 * 6)] += d; else ar.off += d; });
-    const a = OR.find((x) => x.id === s.aula) || at, c = CAP[a.id], cp = c && achaCap(c), q = a.sec[0] && SEC[a.sec[0]], e3 = estr(s, a.id), ne = e3.filter(Boolean).length;
-    const passo = (on, o) => Object.assign({ on, b: on ? 'transparent' : '#ffffff', bk: on ? '#ffffff' : '#08080b', bb: on ? COR80[OR.indexOf(a)] : '#ffffff', link: false, texto: false, quiz: false }, o);
-    const ps = [passo(e3[0], { h: 'Assista à palestra', s: a.d ? hm(a.d) + ' de vídeo' : 'Vídeo na plataforma', x: 30, link: true, bt: e3[0] ? 'Assistida' : 'Já assisti', vai: () => this.ganha('feita', a.id, a.id) })];
-    if (q) ps.push(passo(e3[1], { h: 'Responda sem olhar', s: 'Pense primeiro. Depois veja a resposta.', x: 20, quiz: true, bt: e3[1] ? 'Conferida' : 'Ver a resposta do livro', vai: () => this.ganha('conf', a.id, a.id) }));
+    const a = OR.find((x) => x.id === s.aula) || at, c = CAP[a.id], cp = c && achaCap(c), q = a.sec[0] && SEC[a.sec[0]], e3 = estr(s, a.id), ne = e3.filter(Boolean).length, ja = OR.indexOf(a), AU = AULAS[ja], pv = s.prova && s.prova.id === a.id ? s.prova : null, nt = s.nota[a.id], ca = TOM[TEMA[ja][0]] || COR80[ja];
+    const passo = (on, o) => Object.assign({ on, b: on ? 'transparent' : '#ffffff', bk: on ? '#ffffff' : '#08080b', bb: on ? COR80[OR.indexOf(a)] : '#ffffff', link: false, texto: false, quiz: false, prova: false, botao: true }, o);
+    const ps = [passo(e3[0], { h: 'Assista à palestra', s: (a.d ? hm(a.d) + ' de vídeo' : 'Vídeo na plataforma') + (TOMO[ja] ? '. Transcrição em ' + TOMO[ja] + '.' : ''), x: 30, link: true, bt: e3[0] ? 'Assistida' : 'Já assisti', vai: () => this.ganha('feita', a.id, a.id) })];
+    if (AU) ps.push(passo(e3[1], { h: 'Questionário', s: pv ? '' : nt ? 'Sua melhor nota: ' + nt[1] + ' de 10.' : 'Dez perguntas de marcar sobre esta aula.', x: 20, prova: !!pv, botao: !pv, bt: nt ? 'Responder de novo' : 'Começar', vai: () => this.comeca(a.id) }));
+    else if (q) ps.push(passo(e3[1], { h: 'Responda sem olhar', s: 'Pense primeiro. Depois veja a resposta.', x: 20, quiz: true, bt: e3[1] ? 'Conferida' : 'Ver a resposta do livro', vai: () => this.ganha('conf', a.id, a.id) }));
     else ps.push(passo(e3[1], { h: 'Explique em voz alta', s: 'Conte a ideia principal como se ensinasse a alguém.', x: 20, bt: e3[1] ? 'Explicada' : 'Já expliquei', vai: () => this.ganha('conf', a.id, a.id) }));
     ps.push(passo(e3[2], { h: 'Escreva o resumo', s: 'Com as suas palavras. Ele volta para revisão em 1, 7 e 30 dias.', x: 50, texto: true, bt: e3[2] ? 'Resumo guardado' : 'Guardar resumo', vai: () => { if (!e3[2] && ![s.txt[a.id], ...s.extra[a.id]].some((t) => (t || '').trim())) this.mostra('Escreva uma frase primeiro'); else this.ganha('res', a.id, a.id); } }));
-    const au = Object.assign(folhas(a.id, COR80[OR.indexOf(a)]), { ne, c: COR80[OR.indexOf(a)], t: a.t, onde: 'Palestra ' + (OR.indexOf(a) + 1) + ' de 80', stTx: ne === 3 ? 'Este galho está inteiro' : ne === 0 ? 'Três folhas para este galho' : ne === 1 ? 'Faltam duas folhas' : 'Falta uma folha', passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
+    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), { ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 3 ? 'Aula completa' : ne === 0 ? (ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas')) : 'Ainda falta: ' + ['o vídeo', AU ? 'o questionário' : 'a pergunta', 'o resumo'].filter((x, i) => !e3[i]).join(' e '), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
       txt: s.txt[a.id] || '', escreve: (ev) => { Loja.texto(a.id, 'r1', ev.target.value); this.setState(Loja.foto()); }, temExtra: (s.extra[a.id] || []).some(Boolean), extras: ['O que me marcou', 'O que vou aplicar', 'Em uma frase'].map((l, i) => ({ l, v: s.extra[a.id][i], escreve: (ev) => { Loja.texto(a.id, 'r' + (i + 2), ev.target.value); this.setState(Loja.foto()); } })).filter((x) => x.v), q: q ? q[2] : '', r: q ? q[3] : '', qf: q ? 'Mentes In-Formadas, ' + q[0] + ', p. ' + q[1] : '',
       temCap: !!cp, livro: cp ? cp[0][1] : '', cap: cp ? cp[1][0] : '', pg: cp ? cp[1][1] : '', verLivro: () => { if (cp) this.vai({ tela: 'livro', livro: cp[0][0] }); } });
     const cont = (b) => b[2].filter((x, i) => s.lido[b[0] + i]).length;
@@ -347,7 +391,7 @@ class Component extends DCLogic {
     const lista = (pre === 'f' ? HF : HL).map((x, i) => Object.assign(marcado(!!s.ind[pre + i]), { t: x[0], a: x[1], marca: () => this.ganha('ind', pre + i) }));
     const semC = OR.find((x) => s.feita[x.id] && !s.conf[x.id]) || at, semR = OR.find((x) => s.feita[x.id] && !s.res[x.id]) || at;
     const h1 = s.hj.feita, h2 = s.hj.conf, h3 = s.hj.res;
-    const missoes = [{ t: 'Assistir a uma palestra', s: at.t, x: '+30 XP', ok: h1, d: 'M8 5l11 7-11 7z', abre: abre(at.id) }, { t: 'Responder sem olhar', s: semC.t, x: '+20 XP', ok: h2, d: 'M2 12c5-8 15-8 20 0c-5 8-15 8-20 0M12 9a3 3 0 0 1 0 6a3 3 0 0 1 0-6', abre: abre(semC.id) }, { t: 'Guardar um resumo', s: semR.t, x: '+50 XP', ok: h3, d: 'M4 20C6 10 12 4 20 4C20 12 14 17 7 17M4 20L13 11', abre: abre(semR.id) }].map((m) => Object.assign(m, { f: m.ok ? corN : 'transparent', x: m.ok ? 'Feito' : m.x }));
+    const missoes = [{ t: 'Assistir a uma palestra', s: at.t, x: '+30 XP', ok: h1, d: 'M8 5l11 7-11 7z', abre: abre(at.id) }, { t: 'Responder às perguntas', s: semC.t, x: '+20 XP', ok: h2, d: 'M2 12c5-8 15-8 20 0c-5 8-15 8-20 0M12 9a3 3 0 0 1 0 6a3 3 0 0 1 0-6', abre: abre(semC.id) }, { t: 'Guardar um resumo', s: semR.t, x: '+50 XP', ok: h3, d: 'M4 20C6 10 12 4 20 4C20 12 14 17 7 17M4 20L13 11', abre: abre(semR.id) }].map((m) => Object.assign(m, { f: m.ok ? corN : 'transparent', x: m.ok ? 'Feito' : m.x }));
     const pcT = Math.round(feitas / 80 * 100), ei = EST.reduce((r, z, i) => pcT >= z[0] ? i : r, 0);
     const est = { n: EST[ei][1], d: EST[ei][2], p: EST[ei + 1] ? 'Próximo estágio: ' + EST[ei + 1][1] : 'Você chegou ao último estágio' };
     const nRes = conta(s.res);
@@ -356,12 +400,12 @@ class Component extends DCLogic {
     const N = [['hoje', 'Hoje'], ['caminho', 'Caminho'], ['livros', 'Estante'], ['avanco', 'Árvore']];
     const pai = { aula: 'caminho', livro: 'livros' }[tela] || tela, fez = s.semana[(new Date().getDay() + 6) % 7];
     const fe = Object.assign({ g: 0, t: '', s: '', x: '' }, s.festa);
-    return { rolo: this.rolo, cv: this.cv, cor: tela === 'aula' ? COR80[OR.indexOf(a)] : corN, H: ALT, corH: corN + '55', cv3: this.cv3, camada: this.camada, galhos, ar, luz: faltam ? (faltam === 1 ? 'Falta 1 palestra' : 'Faltam ' + faltam + ' palestras') + ' até a iluminação.' : 'Você chegou à iluminação.', topoTx: faltam ? 'O topo da árvore. Faltam ' + faltam + '.' : 'Você chegou ao topo.', ondeEstou: () => this.sobe(true), okArvore: () => this.okArvore(), okO: s.voo || alt >= 80 ? 0 : 1, luzRot: alt >= 80 ? 'Iluminação' : 'Já assisti: ' + OR[nn].t, temVolta: !!s.volta, popY: eC ? 126 : 74, volta: () => this.desfaz(), dentro: tela !== 'entrada' && !s.festa, eEntrada: tela === 'entrada', eCaminho: tela === 'caminho', eSubida: tela === 'caminho' && !s.festa, seta: Loja.ensina() && !s.voo && !s.pop && faltam > 0, faltaA: faltam === 1 ? 'Falta' : 'Faltam', faltaB: faltam === 1 ? 'palestra' : 'palestras', eHoje: tela === 'hoje', eAula: tela === 'aula', eLivros: tela === 'livros', eLivro: tela === 'livro', eAvanco: tela === 'avanco',
+    return { rolo: this.rolo, cv: this.cv, cor: tela === 'aula' ? COR80[OR.indexOf(a)] : corN, H: ALT, corH: corN + '55', cv3: this.cv3, camada: this.camada, galhos, ar, luz: faltam ? (faltam === 1 ? 'Falta 1 palestra' : 'Faltam ' + faltam + ' palestras') + ' até a iluminação.' : 'Você chegou à iluminação.', topoTx: faltam ? 'O topo da árvore. Faltam ' + faltam + '.' : 'Você chegou ao topo.', ondeEstou: () => this.sobe(true), okArvore: () => this.okArvore(), okO: s.voo || alt >= 80 ? 0 : 1, luzRot: alt >= 80 ? 'Iluminação' : 'Já assisti: ' + OR[nn].t, temVolta: !!s.volta, popY: eC ? 126 : 74, volta: () => this.desfaz(), dentro: tela !== 'entrada' && !s.festa, eEntrada: tela === 'entrada', eCaminho: tela === 'caminho', eSubida: tela === 'caminho' && !s.festa, seta: Loja.ensina() && !s.voo && !s.pop && faltam > 0, frRef: this.frRef, numA: nn + 1, faltaB: faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'caminho completo', eHoje: tela === 'hoje', eAula: tela === 'aula', eLivros: tela === 'livros', eLivro: tela === 'livro', eAvanco: tela === 'avanco',
       som: s.som, somD: s.som ? 'M3 10V14M7.500 6V18M12 3V21M16.500 7V17M21 10V14' : 'M3 12V12.100M7.500 12V12.100M12 12V12.100M16.500 12V12.100M21 12V12.100', tocaSom: () => this.tocaSom(!s.som), entrar: () => { if (!Loja.pronto()) return; this.tocaSom(true); this.vai({ tela: 'caminho' }, 'raiz'); },
       espera: !Loja.pronto(), entraTx: Loja.pronto() ? (feitas ? 'Continuar a subir' : 'Começar a subir') : 'Abrindo a sua árvore…', seqH: seq === 1 ? '1 dia em sequência' : seq ? seq + ' dias em sequência' : 'Comece a sua sequência', sinc: Loja.sinc(), alerta: (window.trilhaSync && window.trilhaSync.msg()) || '', contaRef: this.contaRef, musRef: this.musRef, temRev: s.rever.length > 0, revTx: s.rever.length === 1 ? '1 palestra' : s.rever.length + ' palestras',
       rever: s.rever.slice(0, 5).map((id) => ({ t: OR.find((x) => x.id === id).t, abre: abre(id), vai: () => { Loja.marca('rev', id); this.setState(Loja.foto()); this.mostra('+10 XP'); } })),
       xp, nv, seq, xpPc: xp % 250 / 2.5, faltam, fim, au, livros, lv, lista, missoes, misOk: missoes.filter((m) => m.ok).length, est, pcT, medalhas, medOk: med.filter((m) => m[1]).length, medTot: med.length, capTot, capLidos,
-      atual: { t: at.t, c: corN, onde: 'Palestra ' + (nn + 1) + ' de 80' }, abreAtual: abre(at.id), irCaminho: () => this.vai({ tela: 'caminho' }), irLivros: () => this.vai({ tela: 'livros' }),
+      atual: { t: at.t, c: corN, onde: 'Aula ' + (nn + 1) + ' de 80' }, abreAtual: abre(at.id), irCaminho: () => this.vai({ tela: 'caminho' }), irLivros: () => this.vai({ tela: 'livros' }),
       temPop: !!s.pop, pop: s.pop, temFesta: !!s.festa, festa: Object.assign({ c: COR7[fe.g], d: CEN[fe.g] }, fe, { vai: () => this.setState({ festa: null }) }),
       abas: [['helio', 'Do Hélio'], ['ind', 'Indicados'], ['filmes', 'Filmes']].map(([id, l]) => ({ l, on: s.aba === id, bg: s.aba === id ? '#ffffff' : 'transparent', c: s.aba === id ? '#ffffff' : '#bcb8c6', vai: () => this.setState({ aba: id }) })), abaHelio: s.aba === 'helio', abaLista: s.aba !== 'helio',
       seqTx: fez ? 'O dia de hoje já está guardado. Até amanhã.' : 'Um passo hoje faz a energia subir.',
