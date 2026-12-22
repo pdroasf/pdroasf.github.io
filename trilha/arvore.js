@@ -217,10 +217,11 @@ class Component extends DCLogic {
     for (const b of L.children) {
       if (b.dataset.j === undefined) continue;
       const j = +b.dataset.j, p = u.pontas[j], la = j % 2, dy = (WG[j] - u.cam) / VAOG, h = b.offsetHeight, y = pe - dy * DEGRAU, x = la ? W - 26 - PLACA : 14;
-      let o = Math.max(0, Math.min(1, dy < 0 ? (0.8 + dy) * 2.5 : (2.7 - dy) * 2)) * Math.max(0, Math.min(1, (y - h - 4) / 24)) * (1 - 0.7 * u.salto); if (this.vooF) o *= 0.1;
+      let o = Math.max(0, Math.min(1, dy < 0 ? (1.55 + dy) * 2.5 : (2.7 - dy) * 2)) * Math.max(0, Math.min(1, (y - h - 4) / 24)) * (1 - 0.7 * u.salto); if (this.vooF) o *= 0.1;
       b.style.opacity = o.toFixed(2); b.style.pointerEvents = o > 0.3 ? 'auto' : 'none'; if (!o) continue;
       if (risca && p && (p[0] > W / 2) === !!la && p[1] - 29.5 * p[2] / u.k > y + off) { const x1 = Math.max(x + 20, Math.min(x + PLACA - 20, p[0])); u.traco([[p[0], p[1] - 29.5 * p[2] / u.k], [x1, y + off]], b.dataset.cor, 1.4, o * 0.75); }
-      b.style.transform = 'translate(' + x + 'px,' + (y - h).toFixed(1) + 'px)';
+      /* a aula já feita continua na tela, um pouco menor para não encostar na luz */
+      b.style.transformOrigin = la ? '100% 100%' : '0 100%'; b.style.transform = 'translate(' + x + 'px,' + (y - h).toFixed(1) + 'px) scale(' + (1 - 0.1 * Math.max(0, Math.min(1, -dy))).toFixed(3) + ')';
     }
     for (const b of L.children) {
       if (b.dataset.j !== undefined) continue;
@@ -320,14 +321,15 @@ class Component extends DCLogic {
     });
   }
   mostra(pop, volta) { clearTimeout(this.tm); this.setState({ pop, volta: volta || 0 }); this.tm = setTimeout(() => this.setState({ pop: '', volta: 0 }), volta ? 4500 : 1700); }
-  ganha(g, k, aula) {
+  ganha(g, k, aula, quieto) {
     const s = this.state, n = Object.assign({}, s, { [g]: Object.assign({}, s[g], { [k]: s[g][k] ? 0 : 1 }) });
     const dif = xpDe(n) - xpDe(s), nvA = Math.floor(xpDe(s) / 250), nvB = Math.floor(xpDe(n) / 250);
     Loja.marca(g, k, !s[g][k]); const o = Loja.foto(), a = aula && OR.find((x) => x.id === aula);
     if (dif > 0) {
       if (this.campo) this.campo.p = 1.6;
       const ce = centrosDe(n), x = '+' + dif + ' XP';
-      if (g === 'feita' && subiu(n) === 80) o.festa = { g: 6, t: 'Iluminação', s: 'Você chegou ao topo da árvore. As oitenta palestras estão em você.', x };
+      if (quieto) this.mostra(x);
+      else if (g === 'feita' && subiu(n) === 80) o.festa = { g: 6, t: 'Iluminação', s: 'Você chegou ao topo da árvore. As oitenta palestras estão em você.', x };
       else if (g === 'feita' && ce > centrosDe(s)) o.festa = { g: ce, t: 'Um centro se acendeu', s: 'A energia subiu mais um trecho do tronco.', x };
       else if (a && estr(n, aula).every(Boolean) && !estr(s, aula).every(Boolean)) o.festa = { g: centroDe(OR.indexOf(a)), t: 'Aula completa', s: a.t, x };
       else if (nvB > nvA) o.festa = { g: centroDe(Math.min(79, subiu(n))), t: 'Nível ' + (nvB + 1), s: 'Você está mais alto na árvore.', x };
@@ -336,6 +338,16 @@ class Component extends DCLogic {
     if (o.festa) { clearTimeout(this.tm); o.pop = ''; }
     this.setState(o);
   }
+  /* check de cada item: marca e desmarca, sem tirar nada da tela. Na aula da vez, o check faz a luz subir. */
+  checa(g, id) {
+    const s = this.state; if (s.voo) return; const on = !s[g][id];
+    if (g === 'feita' && s.tela === 'caminho') {
+      if (on && OR[subiu(s)] && OR[subiu(s)].id === id) { this.okArvore(); return; }
+      clearTimeout(this.tm); this.setState({ pop: '', volta: 0 }); this.ganha(g, id, id, true); if (on) this.sino(293.7); setTimeout(() => { this.visto = subiu(this.state); this.liga(); }, 0); return;
+    }
+    if (on) this.sino(440); this.ganha(g, id, id, true);
+  }
+  chk(g, id, nome) { const on = !!this.state[g][id]; return { on, op: on ? 1 : 0, bg: on ? '#ffffff' : 'rgba(4,4,6,.6)', tx: on ? 'Feito' : 'Marcar como feito', rot: 'Feito: ' + nome, vai: () => this.checa(g, id) }; }
   /* questionário: uma pergunta por vez, com as respostas embaralhadas a cada rodada */
   comeca(id) { const q = AULAS[OR.findIndex((a) => a.id === id)].q; this.setState({ prova: { id, i: 0, ac: 0, esc: -1, rev: [], ord: q.map(() => [0, 1, 2, 3].map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((v) => v[1])) } }); }
   responde(k) {
@@ -362,7 +374,7 @@ class Component extends DCLogic {
   }
   partes(j) {
     const id = OR[j].id, nt = this.state.nota[id], t = ' da aula ' + (j + 1);
-    return !AULAS[j] ? [] : [['quiz', nt ? nt[1] + ' de 10' : 'Perguntas', 'Questionário' + t, IC.quiz], ['carta', 'Carta', 'Carta' + t, IC.carta], ['mapa', 'Resumo', 'Resumo e mapa mental' + t, IC.mapa]].map(([p, l, rot, d]) => ({ l, rot, d, nota: p === 'quiz' && nt ? String(nt[1]) : '', vai: () => this.parte(id, p) }));
+    return !AULAS[j] ? [] : [['quiz', nt ? nt[1] + ' de 10' : 'Perguntas', 'Questionário' + t, IC.quiz], ['carta', 'Carta', 'Carta' + t, IC.carta], ['mapa', 'Resumo', 'Resumo e mapa mental' + t, IC.mapa]].map(([p, l, rot, d]) => ({ l, d, rot2: 'Feito: ' + rot, ...this.chk({ quiz: 'conf', carta: 'cartaF', mapa: 'mapaF' }[p], id, rot), rot, marca: () => this.checa({ quiz: 'conf', carta: 'cartaF', mapa: 'mapaF' }[p], id), vai: () => this.parte(id, p) }));
   }
   mapaVals(A) {
     const s = this.state; if (!A) return { mapa: [], res: [] };
@@ -395,32 +407,33 @@ class Component extends DCLogic {
     const alt = subiu(s), nn = Math.min(79, alt), corN = COR80[nn], eC = tela === 'caminho';
     const galhos = !eC ? [] : OR.map((a, j) => {
       const ok = !!s.feita[a.id], cur = a.id === at.id && !s.voo;
-      return { j, t: a.t, n: j + 1, ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: cur ? 'Abrir aula  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id), tem: !!AULAS[j], gr: 'Aula ' + (j + 1) + ': perguntas, carta e resumo', icp: ok || cur ? COR80[j] : '#e6e3ec', partes: this.partes(j) };
+      return { j, t: a.t, n: j + 1, ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: cur ? 'Abrir aula  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id), tem: !!AULAS[j], ck: this.chk('feita', a.id, 'aula ' + (j + 1) + ', ' + a.t), gr: 'Aula ' + (j + 1) + ': perguntas, carta e resumo', icp: ok || cur ? COR80[j] : '#e6e3ec', partes: this.partes(j) };
     }).slice(Math.max(0, s.foco - 1), s.foco + 4);
     const cheia = tela === 'entrada', ar = { off: '', r: RAI }; COR7.forEach((c, i) => { ar['g' + i] = ''; ar['t' + i] = TRO[i] || ''; ar['o' + i] = cheia || alt >= NC[i] ? 1 : 0.16; });
     if (cheia || tela === 'avanco') GAL.forEach((d, j) => { if (cheia || s.feita[OR[j].id]) ar['g' + Math.round(j / 79 * 6)] += d; else ar.off += d; });
     const a = OR.find((x) => x.id === s.aula) || at, c = CAP[a.id], cp = c && achaCap(c), q = a.sec[0] && SEC[a.sec[0]], e3 = estr(s, a.id), ne = e3.filter(Boolean).length, ja = OR.indexOf(a), AU = AULAS[ja], pv = s.prova && s.prova.id === a.id ? s.prova : null, nt = s.nota[a.id], ca = TOM[TEMA[ja][0]] || COR80[ja];
     const passo = (on, o) => Object.assign({ on, b: on ? 'transparent' : '#ffffff', bk: on ? '#ffffff' : '#08080b', bb: on ? COR80[OR.indexOf(a)] : '#ffffff', link: false, quiz: false, prova: false, botao: true }, o);
-    const ps = [passo(e3[0], { h: 'Assista à palestra', s: (a.d ? hm(a.d) + ' de vídeo' : 'Vídeo na plataforma'), x: 30, link: true, bt: e3[0] ? 'Assistida' : 'Já assisti', vai: () => this.ganha('feita', a.id, a.id) })];
+    const ps = [passo(e3[0], { h: 'Assista à palestra', s: (a.d ? hm(a.d) + ' de vídeo' : 'Vídeo na plataforma'), x: 30, link: true, bt: e3[0] ? '✓  Assistida' : 'Já assisti', vai: () => this.ganha('feita', a.id, a.id) })];
     if (AU) { if (s.parte) ps.length = 0; if (s.parte === 'quiz') ps.push(passo(e3[1], { h: 'Questionário', s: '', x: 20, prova: !!pv, botao: false })); }
     else if (q) ps.push(passo(e3[1], { h: 'Responda sem olhar', s: 'Pense primeiro. Depois veja a resposta.', x: 20, quiz: true, bt: e3[1] ? 'Conferida' : 'Ver a resposta do livro', vai: () => this.ganha('conf', a.id, a.id) }));
     else ps.push(passo(e3[1], { h: 'Explique em voz alta', s: 'Conte a ideia principal como se ensinasse a alguém.', x: 20, bt: e3[1] ? 'Explicada' : 'Já expliquei', vai: () => this.ganha('conf', a.id, a.id) }));
-    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), this.mapaVals(AU), { tematica: !!AU && !!AU.t, resT: AU && AU.t ? 'Resumo do tema' : 'Resumo da aula', inteira: !s.parte, temPartes: !s.parte && !!AU, partes: this.partes(ja), pCarta: s.parte === 'carta', pMapa: s.parte === 'mapa', icMapa: IC.mapa, ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: s.parte ? 'Aula ' + (ja + 1) : 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 2 ? 'Aula completa' : ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas'), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
+    const pg = { quiz: ['conf', 'questionário'], carta: ['cartaF', 'carta'], mapa: ['mapaF', 'resumo e mapa mental'] }[s.parte];
+    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), this.mapaVals(AU), { temCk: !!pg && !!AU, ck: pg ? this.chk(pg[0], a.id, pg[1] + ' da aula ' + (ja + 1)) : {}, tematica: !!AU && !!AU.t, resT: AU && AU.t ? 'Resumo do tema' : 'Resumo da aula', inteira: !s.parte, temPartes: !s.parte && !!AU, partes: this.partes(ja), pCarta: s.parte === 'carta', pMapa: s.parte === 'mapa', icMapa: IC.mapa, ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: s.parte ? 'Aula ' + (ja + 1) : 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 2 ? 'Aula completa' : ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas'), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
       q: q ? q[2] : '', r: q ? q[3] : '', qf: q ? 'Mentes In-Formadas, ' + q[0] + ', p. ' + q[1] : '',
       temCap: !!cp && !s.parte, livro: cp ? cp[0][1] : '', cap: cp ? cp[1][0] : '', pg: cp ? cp[1][1] : '', verLivro: () => { if (cp) this.vai({ tela: 'livro', livro: cp[0][0] }); } });
     const cont = (b) => b[2].filter((x, i) => s.lido[b[0] + i]).length;
     const capTot = L.reduce((t, b) => t + b[2].length, 0), capLidos = L.reduce((t, b) => t + cont(b), 0);
     const capa = (i) => ({ c: COR7[i], fc: COR7[i] + '3d', ros: ROS[i] });
     const livros = L.map((b, i) => Object.assign(capa(i), { t: b[1], pc: cont(b) / b[2].length * 100, sub: cont(b) + ' de ' + b[2].length, abre: () => this.vai({ tela: 'livro', livro: b[0] }) }));
-    const marcado = (on) => ({ on, bg: on ? '#ffffff' : 'transparent' });
+    const marcado = (on) => ({ on, op: on ? 1 : 0, bg: on ? '#ffffff' : 'transparent' });
     const B = L.find((b) => b[0] === s.livro), nb = cont(B);
     const lv = Object.assign(capa(L.indexOf(B)), { t: B[1], pc: nb / B[2].length * 100, sub: nb === B[2].length ? 'Livro completo' : 'Faltam ' + (B[2].length - nb) + ' de ' + B[2].length + ' capítulos',
       caps: B[2].map((x, i) => Object.assign(marcado(!!s.lido[B[0] + i]), { t: x[0], p: x[1], rot: 'Capítulo lido: ' + x[0], marca: () => this.ganha('lido', B[0] + i), temAula: !!x[2], abre: x[2] ? abre(x[2]) : null })) });
     const pre = s.aba === 'filmes' ? 'f' : 'l', nInd = (p) => Object.keys(s.ind).filter((z) => z[0] === p && s.ind[z]).length;
     const lista = (pre === 'f' ? HF : HL).map((x, i) => Object.assign(marcado(!!s.ind[pre + i]), { t: x[0], a: x[1], marca: () => this.ganha('ind', pre + i) }));
     const semC = OR.find((x) => s.feita[x.id] && !s.conf[x.id]) || at;
-    const h1 = s.hj.feita, h2 = s.hj.conf;
-    const missoes = [{ t: 'Assistir a uma palestra', s: at.t, x: '+30 XP', ok: h1, d: 'M8 5l11 7-11 7z', abre: abre(at.id) }, { t: 'Responder às perguntas', s: semC.t, x: '+20 XP', ok: h2, d: 'M2 12c5-8 15-8 20 0c-5 8-15 8-20 0M12 9a3 3 0 0 1 0 6a3 3 0 0 1 0-6', abre: AULAS[OR.indexOf(semC)] ? () => this.parte(semC.id, 'quiz') : abre(semC.id) }].map((m) => Object.assign(m, { f: m.ok ? corN : 'transparent', x: m.ok ? 'Feito' : m.x }));
+    const h1 = OR.find((x) => x.id === s.hj.feita), h2 = OR.find((x) => x.id === s.hj.conf), mA = h1 || at, mC = h2 || semC;
+    const missoes = [{ t: 'Assistir a uma palestra', s: mA.t, x: '+30 XP', ok: !!h1, ck: () => this.checa('feita', mA.id), abre: abre(mA.id) }, { t: 'Responder às perguntas', s: mC.t, x: '+20 XP', ok: !!h2, ck: () => this.checa('conf', mC.id), abre: AULAS[OR.indexOf(mC)] ? () => this.parte(mC.id, 'quiz') : abre(mC.id) }].map((m) => Object.assign(m, { bg: m.ok ? '#ffffff' : 'transparent', op: m.ok ? 1 : 0, rot: 'Feito: ' + m.t, x: m.ok ? 'Feito' : m.x }));
     const pcT = Math.round(feitas / 80 * 100), ei = EST.reduce((r, z, i) => pcT >= z[0] ? i : r, 0);
     const est = { n: EST[ei][1], d: EST[ei][2], p: EST[ei + 1] ? 'Próximo estágio: ' + EST[ei + 1][1] : 'Você chegou ao último estágio' };
     const nQz = conta(s.nota), dez = Object.keys(s.nota).some((k) => s.nota[k][1] === 10);
@@ -431,8 +444,8 @@ class Component extends DCLogic {
     const fe = Object.assign({ g: 0, t: '', s: '', x: '' }, s.festa);
     return { rolo: this.rolo, cv: this.cv, cor: tela === 'aula' ? COR80[OR.indexOf(a)] : corN, H: ALT, corH: corN + '55', cv3: this.cv3, camada: this.camada, galhos, ar, luz: faltam ? (faltam === 1 ? 'Falta 1 palestra' : 'Faltam ' + faltam + ' palestras') + ' até a iluminação.' : 'Você chegou à iluminação.', topoTx: faltam ? 'O topo da árvore. Faltam ' + faltam + '.' : 'Você chegou ao topo.', ondeEstou: () => this.sobe(true), okArvore: () => this.okArvore(), okO: s.voo || alt >= 80 ? 0 : 1, luzRot: alt >= 80 ? 'Iluminação' : 'Já assisti: ' + OR[nn].t, temVolta: !!s.volta, popY: eC ? 84 : 74, longe: Math.abs(s.foco - nn) > 1, foraC: !eC, volta: () => this.desfaz(), dentro: tela !== 'entrada' && !s.festa, eEntrada: tela === 'entrada', eCaminho: tela === 'caminho', eSubida: tela === 'caminho' && !s.festa, seta: Loja.ensina() && !s.voo && !s.pop && faltam > 0, frRef: this.frRef, numA: nn + 1, faltaB: faltam ? (faltam === 1 ? 'falta 1' : 'faltam ' + faltam) : 'caminho completo', eHoje: tela === 'hoje', eAula: tela === 'aula', eLivros: tela === 'livros', eLivro: tela === 'livro', eAvanco: tela === 'avanco',
       som: s.som, somD: s.som ? 'M3 10V14M7.500 6V18M12 3V21M16.500 7V17M21 10V14' : 'M3 12V12.100M7.500 12V12.100M12 12V12.100M16.500 12V12.100M21 12V12.100', tocaSom: () => this.tocaSom(!s.som), entrar: () => { if (!Loja.pronto()) return; this.tocaSom(true); this.vai({ tela: 'caminho' }, 'raiz'); },
-      espera: !Loja.pronto(), entraTx: Loja.pronto() ? (feitas ? 'Continuar a subir' : 'Começar a subir') : 'Abrindo a sua árvore…', seqH: seq === 1 ? '1 dia em sequência' : seq ? seq + ' dias em sequência' : 'Comece a sua sequência', sinc: Loja.sinc(), alerta: (window.trilhaSync && window.trilhaSync.msg()) || '', contaRef: this.contaRef, musRef: this.musRef, temRev: s.rever.length > 0, revTx: s.rever.length === 1 ? '1 palestra' : s.rever.length + ' palestras',
-      rever: s.rever.slice(0, 5).map((id) => ({ t: OR.find((x) => x.id === id).t, abre: abre(id), vai: () => { Loja.marca('rev', id); this.setState(Loja.foto()); this.mostra('+10 XP'); } })),
+      espera: !Loja.pronto(), entraTx: Loja.pronto() ? (feitas ? 'Continuar a subir' : 'Começar a subir') : 'Abrindo a sua árvore…', seqH: seq === 1 ? '1 dia em sequência' : seq ? seq + ' dias em sequência' : 'Comece a sua sequência', sinc: Loja.sinc(), alerta: (window.trilhaSync && window.trilhaSync.msg()) || '', contaRef: this.contaRef, musRef: this.musRef, temRev: s.rever.length + s.relem.length > 0, revTx: !s.rever.length ? 'Tudo relembrado' : s.rever.length === 1 ? '1 palestra' : s.rever.length + ' palestras',
+      rever: OR.filter((x) => s.relem.includes(x.id) || s.rever.slice(0, 5).includes(x.id)).map(({ id, t }) => { const on = s.relem.includes(id); return { t, on, bg: on ? '#ffffff' : 'transparent', op: on ? 1 : 0, rot: 'Relembrei: ' + t, abre: abre(id), vai: () => { Loja.marca('rev', id, !on); this.setState(Loja.foto()); if (!on) this.mostra('+10 XP'); } }; }),
       xp, nv, seq, xpPc: xp % 250 / 2.5, faltam, fim, au, livros, lv, lista, missoes, misOk: missoes.filter((m) => m.ok).length, est, pcT, medalhas, medOk: med.filter((m) => m[1]).length, medTot: med.length, capTot, capLidos,
       atual: { t: at.t, c: corN, onde: 'Aula ' + (nn + 1) + ' de 80' }, abreAtual: abre(at.id), irCaminho: () => this.vai(s.parte && s.de === 'aula' ? { tela: 'aula', aula: a.id } : { tela: s.parte && s.de === 'hoje' ? 'hoje' : 'caminho' }), irLivros: () => this.vai({ tela: 'livros' }),
       temPop: !!s.pop, pop: s.pop, temFesta: !!s.festa, festa: Object.assign({ c: COR7[fe.g], d: CEN[fe.g] }, fe, { vai: () => this.setState({ festa: null }) }),
