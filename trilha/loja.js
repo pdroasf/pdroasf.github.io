@@ -46,14 +46,16 @@ const Loja = (() => {
       if (e) { e[1].st = on ? 'lido' : 'quero'; gLiv(e[0]); } else if (on) { const id = 'b' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36); LIV[id] = { titulo: HL[i][0], autor: HL[i][1] || '', tema: 'Indicação do Hélio', st: 'lido', tot: 0, pg: 0, t: Date.now() }; gLiv(id); }
     }
   }
+  /* questionário: guarda a última nota, a melhor e o dia; a primeira vez também conta como parte feita */
+  function nota(id, n) { mexe(id, (s) => { s.qz = n; s.qzM = Math.max(n, s.qzM || 0); s.qzD = hoje(); if (!s.conf) { s.conf = true; s.confD = hoje(); } }); }
   function texto(id, campo, v) { S[id][campo] = v; S[id].t = Date.now(); local(); const k = String(id); clearTimeout(tmr[k]); tmr[k] = setTimeout(() => { delete tmr[k]; gAula(id); }, 900); }
   /* ao sair da tela, o que ainda estava sendo digitado vai para a fila de envio */
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') Object.keys(tmr).forEach((k) => { clearTimeout(tmr[k]); delete tmr[k]; gAula(k); }); });
 
   /* retrato do progresso no formato que a tela usa */
   function foto() {
-    const o = { feita: {}, conf: {}, res: {}, txt: {}, extra: {}, lido: Object.assign({}, ARV.c), ind: {}, ritmo: ARV.ritmo, revs: 0, outros: 0, rever: [] }, hj = hoje(), dias = new Set();
-    ORD.forEach((id) => { const s = S[id]; if (s.done) o.feita[id] = 1; if (s.conf) o.conf[id] = 1; if (s.sum) o.res[id] = 1; o.txt[id] = s.r1 || ''; o.extra[id] = [s.r2, s.r3, s.r4]; o.revs += Math.min(3, s.rev || 0); const r = revDue(id); if (r && r <= hj) o.rever.push(id); [s.doneD, s.confD, s.sumD, s.revD].forEach((d) => d && dias.add(d)); });
+    const o = { feita: {}, conf: {}, res: {}, txt: {}, nota: {}, extra: {}, lido: Object.assign({}, ARV.c), ind: {}, ritmo: ARV.ritmo, revs: 0, outros: 0, rever: [] }, hj = hoje(), dias = new Set();
+    ORD.forEach((id) => { const s = S[id]; if (s.done) o.feita[id] = 1; if (s.conf) o.conf[id] = 1; if (s.sum) o.res[id] = 1; o.txt[id] = s.r1 || ''; if (s.qzD) o.nota[id] = [s.qz, s.qzM]; o.extra[id] = [s.r2, s.r3, s.r4]; o.revs += Math.min(3, s.rev || 0); const r = revDue(id); if (r && r <= hj) o.rever.push(id); [s.doneD, s.confD, s.qzD, s.sumD, s.revD].forEach((d) => d && dias.add(d)); });
     [LOG.d, LOG.r].forEach((m) => Object.keys(m || {}).forEach((d) => { if (m[d] > 0) dias.add(d); }));
     const ja = new Set(); HL.forEach((b, i) => { const e = livDe(b[0]); if (e && e[1].st === 'lido') { o.ind['l' + i] = 1; ja.add(e[0]); } }); HF.forEach((m, i) => { if (FLM[i]) o.ind['f' + i] = 1; });
     o.outros = Object.keys(LIV).filter((k) => LIV[k] && LIV[k].st === 'lido' && !ja.has(k)).length;
@@ -89,5 +91,5 @@ const Loja = (() => {
   /* a seta que ensina a tocar na luz some depois de três toques neste aparelho */
   let toques = 0; try { toques = +localStorage.getItem('cp1-luz') || 0; } catch (e) { /* sem armazenamento */ }
   const tocouLuz = () => { toques++; try { localStorage.setItem('cp1-luz', toques); } catch (e) { /* sem armazenamento */ } };
-  return { ensina: () => toques < 3, tocouLuz, foto, marca, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
+  return { ensina: () => toques < 3, tocouLuz, foto, marca, nota, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
 })();
