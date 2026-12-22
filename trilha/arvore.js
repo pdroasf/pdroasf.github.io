@@ -11,7 +11,7 @@ const XS = [50, 112, 228, 290, 228, 112];
 /* a árvore em três dimensões: o olhar fica embaixo, voltado para o alto, e gira em volta do tronco enquanto sobe */
 const NC = [0, 13, 27, 40, 53, 67, 80], centroDe = (j) => NC.reduce((r, n, i) => j >= n ? i : r, 0);
 const VAOG = 150, VAOC = 250, W0 = 120, WG = OR.map((a, j) => W0 + j * VAOG + (centroDe(j) + 1) * VAOC), WC = NC.map((n, i) => W0 + (n - 0.5) * VAOG + (i + 0.5) * VAOC), WMAX = WC[6] + 60, ALT = Math.round(WMAX * 0.72 + 700);
-const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.36, PLACA = 160, DEGRAU = 92;
+const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.36, PLACA = 160, DEGRAU = 116;
 const corW = (w) => { const n = WG.findIndex((g) => g > w); return COR80[n < 0 ? 79 : n]; };
 const PO = Array.from({ length: 110 }, (z, i) => { const f = (k) => { const v = Math.sin((i + 1) * k) * 43758.5; return v - Math.floor(v); }; return { a: f(12.9) * TAU, r: 50 + f(78.2) * 330, y: f(37.7) * 1500, v: 14 + f(5.3) * 40, s: 0.6 + f(91.1) * 1.3 }; });
 class Subida {
@@ -362,7 +362,7 @@ class Component extends DCLogic {
   }
   partes(j) {
     const id = OR[j].id, nt = this.state.nota[id], t = ' da aula ' + (j + 1);
-    return !AULAS[j] ? [] : [['quiz', nt ? nt[1] + ' de 10' : 'Perguntas', 'Questionário' + t, IC.quiz], ['carta', 'Carta', 'Carta' + t, IC.carta], ['mapa', 'Resumo', 'Resumo e mapa mental' + t, IC.mapa]].map(([p, l, rot, d]) => ({ l, rot, d, vai: () => this.parte(id, p) }));
+    return !AULAS[j] ? [] : [['quiz', nt ? nt[1] + ' de 10' : 'Perguntas', 'Questionário' + t, IC.quiz], ['carta', 'Carta', 'Carta' + t, IC.carta], ['mapa', 'Resumo', 'Resumo e mapa mental' + t, IC.mapa]].map(([p, l, rot, d]) => ({ l, rot, d, nota: p === 'quiz' && nt ? String(nt[1]) : '', vai: () => this.parte(id, p) }));
   }
   mapaVals(A) {
     const s = this.state; if (!A) return { mapa: [], res: [] };
@@ -380,7 +380,7 @@ class Component extends DCLogic {
     const alt = subiu(s), nn = Math.min(79, alt), corN = COR80[nn], eC = tela === 'caminho';
     const galhos = !eC ? [] : OR.map((a, j) => {
       const ok = !!s.feita[a.id], cur = a.id === at.id && !s.voo;
-      return { j, al: j % 2 ? 'right' : 'left', or: j % 2 ? 'right bottom' : 'left bottom', t: a.t, n: j + 1, ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: cur ? 'Abrir aula  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id) };
+      return { j, t: a.t, n: j + 1, ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: cur ? 'Abrir aula  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 26px ' + COR80[j] + '66' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id), tem: !!AULAS[j], gr: 'Aula ' + (j + 1) + ': perguntas, carta e resumo', icp: ok || cur ? COR80[j] : '#e6e3ec', partes: this.partes(j) };
     }).slice(Math.max(0, s.foco - 1), s.foco + 4);
     const cheia = tela === 'entrada', ar = { off: '', r: RAI }; COR7.forEach((c, i) => { ar['g' + i] = ''; ar['t' + i] = TRO[i] || ''; ar['o' + i] = cheia || alt >= NC[i] ? 1 : 0.16; });
     if (cheia || tela === 'avanco') GAL.forEach((d, j) => { if (cheia || s.feita[OR[j].id]) ar['g' + Math.round(j / 79 * 6)] += d; else ar.off += d; });
@@ -419,7 +419,7 @@ class Component extends DCLogic {
       espera: !Loja.pronto(), entraTx: Loja.pronto() ? (feitas ? 'Continuar a subir' : 'Começar a subir') : 'Abrindo a sua árvore…', seqH: seq === 1 ? '1 dia em sequência' : seq ? seq + ' dias em sequência' : 'Comece a sua sequência', sinc: Loja.sinc(), alerta: (window.trilhaSync && window.trilhaSync.msg()) || '', contaRef: this.contaRef, musRef: this.musRef, temRev: s.rever.length > 0, revTx: s.rever.length === 1 ? '1 palestra' : s.rever.length + ' palestras',
       rever: s.rever.slice(0, 5).map((id) => ({ t: OR.find((x) => x.id === id).t, abre: abre(id), vai: () => { Loja.marca('rev', id); this.setState(Loja.foto()); this.mostra('+10 XP'); } })),
       xp, nv, seq, xpPc: xp % 250 / 2.5, faltam, fim, au, livros, lv, lista, missoes, misOk: missoes.filter((m) => m.ok).length, est, pcT, medalhas, medOk: med.filter((m) => m[1]).length, medTot: med.length, capTot, capLidos,
-      atual: { t: at.t, c: corN, onde: 'Aula ' + (nn + 1) + ' de 80' }, abreAtual: abre(at.id), irCaminho: () => this.vai(s.parte && s.de === 'aula' ? { tela: 'aula', aula: a.id } : { tela: s.parte && s.de === 'hoje' ? 'hoje' : 'caminho' }), partes: s.voo ? [] : this.partes(Math.min(79, s.foco)), temPartes: eC && !s.voo && !s.festa && !!AULAS[s.foco], corF: COR80[Math.min(79, s.foco)], irLivros: () => this.vai({ tela: 'livros' }),
+      atual: { t: at.t, c: corN, onde: 'Aula ' + (nn + 1) + ' de 80' }, abreAtual: abre(at.id), irCaminho: () => this.vai(s.parte && s.de === 'aula' ? { tela: 'aula', aula: a.id } : { tela: s.parte && s.de === 'hoje' ? 'hoje' : 'caminho' }), irLivros: () => this.vai({ tela: 'livros' }),
       temPop: !!s.pop, pop: s.pop, temFesta: !!s.festa, festa: Object.assign({ c: COR7[fe.g], d: CEN[fe.g] }, fe, { vai: () => this.setState({ festa: null }) }),
       abas: [['helio', 'Do Hélio'], ['ind', 'Indicados'], ['filmes', 'Filmes']].map(([id, l]) => ({ l, on: s.aba === id, bg: s.aba === id ? '#ffffff' : 'transparent', c: s.aba === id ? '#ffffff' : '#bcb8c6', vai: () => this.setState({ aba: id }) })), abaHelio: s.aba === 'helio', abaLista: s.aba !== 'helio',
       seqTx: fez ? 'O dia de hoje já está guardado. Até amanhã.' : 'Um passo hoje faz a energia subir.',
