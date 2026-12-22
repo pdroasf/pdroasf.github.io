@@ -86,5 +86,8 @@ const Loja = (() => {
     doc('meta/arvore', 'arv', (v) => { ARV = { c: Object.assign({}, v.c || {}), ritmo: v.ritmo || 5 }; });
     d.collection('livros').onSnapshot((sn) => { const n = {}; sn.docs.forEach((x) => { const v = x.data(); if (v) n[x.id] = v; }); new Set([...Object.keys(LIV), ...Object.keys(n)]).forEach((id) => { if (ocupado('l' + id)) { if (LIV[id]) n[id] = LIV[id]; else delete n[id]; } }); LIV = n; local(); avisa(); });
   }
-  return { foto, marca, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
+  /* a seta que ensina a tocar na luz some depois de três toques neste aparelho */
+  let toques = 0; try { toques = +localStorage.getItem('cp1-luz') || 0; } catch (e) { /* sem armazenamento */ }
+  const tocouLuz = () => { toques++; try { localStorage.setItem('cp1-luz', toques); } catch (e) { /* sem armazenamento */ } };
+  return { ensina: () => toques < 3, tocouLuz, foto, marca, texto, liga, sinc, pronto: () => pronto, ritmo: (n) => { ARV.ritmo = n; gArv(); } };
 })();
