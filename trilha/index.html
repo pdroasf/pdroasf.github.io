@@ -69,7 +69,8 @@ a{color:#fff}a:hover{color:#cfcbd8}
 .placa .atalhos{margin:0 12px 6px}.frase:not(.alta){bottom:auto;top:222px;font-size:21px}.placa.mini{min-height:0}.placa.mini .pt,.placa.mini .atalhos{display:none}.placa.mini .quadro{padding-bottom:8px}.placa .pt{padding-left:6px!important}.frase:not(.alta){top:132px!important}.placa{display:none}.placa.barra{display:block;left:12px;right:12px;width:auto!important;max-width:440px;margin:0 auto;min-height:0;opacity:1!important;pointer-events:auto!important;z-index:40;border:1.5px solid #ffe3a0;border-radius:24px;background:rgba(24,21,66,.95);animation:barra .35s ease-out}@keyframes barra{from{opacity:0}}
 .placa .peca{display:none}.placa .quadro{display:flex;align-items:center;gap:12px;padding:10px 62px 4px 10px;min-height:0;border-radius:24px}.placa .tela{flex:none;width:92px;overflow:visible;background:none}.placa .tela img{border-radius:9px}
 .placa .pn{left:-3px;top:-3px;min-width:26px;height:24px;line-height:24px;font-size:15px;border-radius:9px 0 9px 0}.placa .pt{flex:1;margin:0;padding:0!important;font-size:16px!important;text-align:left}.placa .tocar{width:28px;height:28px;margin:-14px 0 0 -14px}
-.placa .ck{top:14px;right:10px}.placa .atalhos{margin:0 14px 6px;justify-content:space-around}
+.placa.barra{display:flex;flex-direction:row;align-items:center;padding:6px 8px 6px 16px;gap:6px;box-sizing:border-box}.placa.barra .quadro{flex:1;min-width:0;min-height:48px;padding:0}.placa.barra .tela{display:none}.placa.barra .pt{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.22}.placa.barra .atalhos{flex:none;margin:0;padding:0;border:0;gap:0;width:auto}.placa.barra .atalhos button{width:46px;height:48px;flex:none}
+.placa.barra .ck{position:absolute;right:12px;top:-54px;clip-path:inset(50%);pointer-events:none}.placa.barra .ck:focus-visible{clip-path:none;pointer-events:auto}
 .lupaJ{position:absolute;z-index:6;right:14px;top:calc(240px + env(safe-area-inset-top,0px));display:grid;border:1px solid rgba(255,255,255,.4);border-radius:26px;background:rgba(38,31,108,.92);overflow:hidden}.lupaJ button{width:48px;height:46px;padding:0;border:0;background:none;color:#fff;font:300 27px/1 Geologica,system-ui,sans-serif;cursor:pointer}.lupaJ button+button{border-top:1px solid rgba(255,255,255,.2)}.lupaJ[hidden]{display:none}
 .tr .surge{bottom:auto!important;top:calc(240px + env(safe-area-inset-top,0px));left:14px!important;margin-left:0!important}#tst:not(.on) #tstA{position:fixed;left:14px;top:calc(292px + env(safe-area-inset-top,0px))}
 .tr:has(.palco) .sc{touch-action:none!important;cursor:grab;-webkit-user-select:none;user-select:none}
@@ -287,21 +288,22 @@ html,body,#app{background:#2a2470!important}.palco{background:url(ceu.jpg) cente
 </sc-if>
 </div>
 </template>
-<script src="conta.js?v=30"></script>
-<script src="dados.js?v=30"></script>
-<script src="mini.js?v=30"></script>
+<script src="conta.js?v=31"></script>
+<script src="dados.js?v=31"></script>
+<script src="mini.js?v=31"></script>
 <script>/* os avisos antigos de subir e de tocar na luz eram da árvore */try{localStorage.setItem("cp1-subir","1");localStorage.setItem("cp1-luz","9")}catch(e){}</script>
-<script src="loja.js?v=30"></script>
-<script src="musica.js?v=30"></script>
-<script src="aulas.js?v=30"></script>
-<script src="simbolos.js?v=30"></script>
-<script src="cenario.js?v=30"></script>
-<script src="indice.js?v=30"></script>
-<script src="busca.js?v=30"></script>
-<script src="fotos3d.js?v=30"></script>
-<script src="estrada.js?v=30"></script>
-<script src="arvore.js?v=30"></script>
-<script src="bichos3d.js?v=30" defer></script>
+<script src="loja.js?v=31"></script>
+<script src="musica.js?v=31"></script>
+<script src="aulas.js?v=31"></script>
+<script src="simbolos.js?v=31"></script>
+<script src="cenario.js?v=31"></script>
+<script src="indice.js?v=31"></script>
+<script src="busca.js?v=31"></script>
+<script src="fotos3d.js?v=31"></script>
+<script src="estrada.js?v=31"></script>
+<script src="arvore.js?v=31"></script>
+<script src="bichos3d.js?v=31" defer></script>
+<script src="temas3d.js?v=31" defer></script>
 <script>{const c=document.getElementById("carga");c.classList.add("fim");setTimeout(()=>c.remove(),700)}</script>
 <script>
 /* Versão nova: conferida ao abrir e ao voltar para o site. Recarrega sozinho só nos primeiros segundos, e nunca no meio de um questionário ou do login. */

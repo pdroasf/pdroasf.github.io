@@ -1,7 +1,27 @@
 Créditos dos modelos usados na Trilha
-
-Águia: "Golden eagle", Virtual Museums of Małopolska, CC0 1.0, https://sketchfab.com/3d-models/golden-eagle-dd0552b1f93b441cbdd626a5b2abebbf (cores e penas alteradas)
+Tigre: "Tiger", Blender Artist, CC BY 4.0, https://sketchfab.com/3d-models/tiger-67bbedd727a047869ef7c7b608445484 (reduzido)
+Águia e falcão: "Flapping Eagle", AVINAS, CC BY 4.0, https://sketchfab.com/3d-models/flapping-eagle-8257733358ca41d2864dfd89dce7713f (reduzida; penas recoloridas no falcão)
+Cavalo: "A Brown Horse with Blaze", mebuyukbulut, CC BY 4.0, https://sketchfab.com/3d-models/a-brown-horse-with-blaze-2599b1203fe144d7bdfb5becf7acfe7e (reduzido; crina, cauda e movimento acrescentados)
+Licença CC BY 4.0: https://creativecommons.org/licenses/by/4.0/
 Golfinho, baleia e borboleta: Microsoft Remix 3D, CC0, via https://github.com/ir-engine/ir-engine-assets-basic
-Tigre e cavalo: Fantasy Studio by FantasyLab AI, https://github.com/bgrut/fantasy-studio (uso pessoal e não comercial)
 Corpo humano: MakeHuman, CC0
 Cena em 3D: three.js, licença MIT
+Voz da águia: serviço de parques dos EUA (NPS), Yellowstone, domínio público, https://www.nps.gov/subjects/sound/sounds-bald-eagle.htm (corvo do fundo retirado)
+Imagens dos temas das aulas
+Akhenaton: estátua colossal de Karnak, Museu Egípcio do Cairo, fotografia no Wikimedia Commons, https://commons.wikimedia.org/wiki/File:GD-EG-Caire-Mus%C3%A9e061.JPG (fundo retirado; autor e licença na página da imagem)
+Marilyn Monroe: fotografia de 1954, Wikimedia Commons, https://commons.wikimedia.org/wiki/File:Marilyn_Monroe_photo_pose_Seven_Year_Itch.jpg (recortada)
+Panda: Jeff Kubina, https://commons.wikimedia.org/wiki/File:Giant_Panda_2004-03-2.jpg (fundo retirado)
+Buda https://clevelandart.org/art/1915.334.1, Filósofo https://clevelandart.org/art/1969.121, Cupido https://clevelandart.org/art/1977.72, Máscara de ouro https://clevelandart.org/art/1950.417: The Cleveland Museum of Art, CC0 (fundos retirados)
+Terra: Blue Marble, NASA, via three-globe
+Rosas, bambus e símbolos em 3D: feitos para a Trilha
+Objetos das aulas (fotos recortadas):
+olho: Wedjat eye amulet, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/566845
+pensador: The Thinker, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/191811
+mao: The Hand of God, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/191046
+camelo: Camel, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/44795
+balanca: Balance scale, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/629597
+moeda: Crown gold sovereign of Elizabeth I, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/825978
+biblia: Bible, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/466297
+Jesus e Cleópatra: ilustrações originais geradas no Canva (IA) para este site, 23/12/2026
+ampulheta: Half-hour sandglass, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/191871
+porta: Carved door, The Metropolitan Museum of Art, domínio público, https://www.metmuseum.org/art/collection/search/930571
