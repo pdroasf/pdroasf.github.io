@@ -684,13 +684,15 @@ const Nuvens = (() => {
   };
   /* os portais ficam na cena, fincados no chão; aqui embaixo aparece só a aula do portal em que se está */
   const perto = 100, poe2 = Component.prototype.poe;
+  /* altura da faixa segura de baixo (iPhone): o menu sobe com ela, a barra da aula tem que subir junto */
+  let segP = null; const segB = () => { if (!segP) { segP = document.createElement('div'); segP.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(segP); } return segP.offsetHeight || 0; };
   Component.prototype.poe = function (risca) {
     const u = this.sub, L = this.cam2, e = this.el; if (!u || !L || !e || u.cam === null || !u.V) return; if (!E) return poe2.call(this, risca);
     const off = u.cv.clientHeight - e.clientHeight, W = u.cv.clientWidth, al = e.clientHeight, J = Estrada.jogo || {}; let algum = false;
     for (const b of L.children) {
       if (b.dataset.j !== undefined) {
         const j = +b.dataset.j, on = j === this.state.foco && Math.abs(WG[j] - u.cam) < perto && !this.vooF && performance.now() >= (this.dizF || 0) && u.cam < WMAX - 120; if (on) algum = true;
-        if (b.on !== on) { b.on = on; b.classList.toggle('barra', on); } if (on) b.style.transform = 'translateY(' + (al - 92 - b.offsetHeight) + 'px)'; continue;
+        if (b.on !== on) { b.on = on; b.classList.toggle('barra', on); } if (on) b.style.transform = 'translateY(' + (al - 92 - segB() - b.offsetHeight) + 'px)'; continue;
       }
       if (b.dataset.luz) { b.style.display = 'none'; continue; } if (b.dataset.luzAntiga) { const p = u.p(this.lr || 0, this.la || 0, this.luzW()), some = p ? 1 : 0; b.style.zIndex = 30; b.style.visibility = p && some > 0.05 ? 'visible' : 'hidden'; b.style.opacity = some.toFixed(2); if (p) b.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + (p[1] - off).toFixed(1) + 'px) scale(' + Math.max(0.64, Math.min(1.1, p[2])).toFixed(3) + ')'; if (p) b.querySelectorAll('.some').forEach((x) => { x.style.left = Math.round(W / 2 - p[0] + 36 - x.offsetWidth / 2) + 'px'; }); }
       else { b.style.opacity = Math.max(0, 1 - (WMAX - u.cam) / 420).toFixed(2); b.style.transform = 'translateY(' + Math.round(al * 0.7) + 'px)'; }

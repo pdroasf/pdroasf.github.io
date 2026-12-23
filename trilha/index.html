@@ -76,7 +76,7 @@ a{color:#fff}a:hover{color:#cfcbd8}
 .tr:has(.palco) .sc{touch-action:none!important;cursor:grab;-webkit-user-select:none;user-select:none}
 .visao{position:absolute;z-index:7;left:20px;right:20px;top:calc(128px + env(safe-area-inset-top,0px));margin:0 auto;max-width:350px;padding:14px 18px 13px;border:1px solid rgba(255,227,160,.55);border-radius:22px;background:rgba(20,17,58,.86);color:#fff;font:inherit;text-align:center;cursor:pointer;opacity:0;transform:translateY(14px) scale(.96);pointer-events:none;transition:opacity .5s,transform .5s}
 .visao.ve{opacity:1;transform:none;pointer-events:auto}.visao b{display:block;font-size:21px;font-weight:400;line-height:1.22;letter-spacing:-.01em;text-wrap:balance}.visao span{display:block;margin-top:7px;font-size:14px;color:#ffe3a0}
-.comB .dicaJ{bottom:calc(222px + env(safe-area-inset-bottom,0px))}.dicaJ{position:absolute;z-index:5;left:50%;bottom:calc(98px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);padding:11px 18px;border-radius:22px;background:rgba(38,31,108,.92);color:#fff;font-size:16px;white-space:nowrap;pointer-events:none}
+.dicaJ{position:absolute;z-index:5;left:50%;top:calc(124px + env(safe-area-inset-top,0px));transform:translateX(-50%);padding:11px 18px;border-radius:22px;background:rgba(38,31,108,.92);color:#fff;font-size:16px;white-space:nowrap;pointer-events:none}
 .frenteJ{position:absolute;z-index:6;right:14px;top:calc(344px + env(safe-area-inset-top,0px));width:50px;height:50px;padding:0;border:1px solid rgba(255,255,255,.4);border-radius:50%;background:rgba(38,31,108,.92);display:grid;place-items:center;cursor:pointer}
 .olhoJ{position:absolute;z-index:6;right:14px;top:calc(402px + env(safe-area-inset-top,0px));width:50px;height:50px;padding:0;border:1px solid rgba(255,227,160,.8);border-radius:50%;background:rgba(38,31,108,.92);display:grid;place-items:center;cursor:pointer}.olhoJ[aria-pressed=true]{background:#4a3f9c}
 .visao[hidden],.dicaJ[hidden],.olhoJ[hidden],.frenteJ[hidden]{display:none}@media(prefers-reduced-motion:reduce){.visao{transition:none}}
@@ -124,6 +124,7 @@ html,body,#app{background:#2a2470!important}.palco{background:url(ceu.jpg) cente
 </head>
 <body>
 <div id="app"></div>
+<script>/* iPhone aberto pela tela de início: a página pode nascer mais baixa que a tela e sobra uma faixa embaixo; estica o app até o fim da tela */{const a=document.getElementById("app"),f=()=>{const h=Math.max(screen.width,screen.height),em=innerHeight>innerWidth,falta=h-innerHeight;if(navigator.standalone===true&&em&&falta>20&&falta<70){a.style.bottom="auto";a.style.height=h+"px"}else{a.style.bottom="";a.style.height=""}};f();addEventListener("resize",f);addEventListener("orientationchange",()=>setTimeout(f,300))}</script>
 <div id="carga" role="status"><img src="mandala.png" alt="" width="104" height="104">Abrindo o caminho</div>
 <div id="musica"><div><span>Toque no vídeo para ouvir a música da subida</span><button type="button" id="musicaX" aria-label="Fechar">✕</button></div><div id="ytPl"></div></div>
 <div id="login" role="dialog" aria-modal="true" aria-labelledby="lgT"><div class="box">
@@ -288,22 +289,22 @@ html,body,#app{background:#2a2470!important}.palco{background:url(ceu.jpg) cente
 </sc-if>
 </div>
 </template>
-<script src="conta.js?v=31"></script>
-<script src="dados.js?v=31"></script>
-<script src="mini.js?v=31"></script>
+<script src="conta.js?v=32"></script>
+<script src="dados.js?v=32"></script>
+<script src="mini.js?v=32"></script>
 <script>/* os avisos antigos de subir e de tocar na luz eram da árvore */try{localStorage.setItem("cp1-subir","1");localStorage.setItem("cp1-luz","9")}catch(e){}</script>
-<script src="loja.js?v=31"></script>
-<script src="musica.js?v=31"></script>
-<script src="aulas.js?v=31"></script>
-<script src="simbolos.js?v=31"></script>
-<script src="cenario.js?v=31"></script>
-<script src="indice.js?v=31"></script>
-<script src="busca.js?v=31"></script>
-<script src="fotos3d.js?v=31"></script>
-<script src="estrada.js?v=31"></script>
-<script src="arvore.js?v=31"></script>
-<script src="bichos3d.js?v=31" defer></script>
-<script src="temas3d.js?v=31" defer></script>
+<script src="loja.js?v=32"></script>
+<script src="musica.js?v=32"></script>
+<script src="aulas.js?v=32"></script>
+<script src="simbolos.js?v=32"></script>
+<script src="cenario.js?v=32"></script>
+<script src="indice.js?v=32"></script>
+<script src="busca.js?v=32"></script>
+<script src="fotos3d.js?v=32"></script>
+<script src="estrada.js?v=32"></script>
+<script src="arvore.js?v=32"></script>
+<script src="bichos3d.js?v=32" defer></script>
+<script src="temas3d.js?v=32" defer></script>
 <script>{const c=document.getElementById("carga");c.classList.add("fim");setTimeout(()=>c.remove(),700)}</script>
 <script>
 /* Versão nova: conferida ao abrir e ao voltar para o site. Recarrega sozinho só nos primeiros segundos, e nunca no meio de um questionário ou do login. */
