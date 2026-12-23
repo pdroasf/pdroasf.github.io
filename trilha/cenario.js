@@ -56,6 +56,6 @@ const Cenario = (() => {
     return { fase(k) { if (k === n) return; n = k; V.forEach((g, i) => g.gain.setTargetAtTime(i <= k ? vol[i] : 0, ac.currentTime, 1.6)); },
       bate() { const t = ac.currentTime; if (prox[0] < t) { toca(92, 46, t + 0.05, 0.28, 0.5); toca(80, 42, t + 0.4, 0.18, 0.5); prox[0] = t + 4.2; } if (n >= 4 && prox[1] < t) { const f = [293.7, 440, 370, 587.3][Math.floor(Math.random() * 4)]; toca(f, f, t + 0.05, 0.06, 6); toca(f * 2.71, f * 2.71, t + 0.05, 0.016, 3.5); prox[1] = t + 7 + Math.random() * 4; } if (n >= 5 && prox[2] < t) { const f = [1174.7, 1480, 1760, 2349.3][Math.floor(Math.random() * 4)]; toca(f, f, t + 0.05, 0.018, 2.2); prox[2] = t + 1.4 + Math.random() * 2.6; } } };
   }
-  const NASCE = ['', 'A água chegou à árvore', 'O sol nasceu na árvore', 'A aurora se abriu', 'O som virou onda', 'As estrelas acordaram', 'A flor de luz se abriu'];
+  const NASCE = ['', 'A água chegou ao caminho', 'O sol nasceu no caminho', 'A aurora se abriu', 'O som virou onda', 'As estrelas acordaram', 'A flor de luz se abriu'];
   return { pinta, chama, sons, NASCE };
 })();
