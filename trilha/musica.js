@@ -1,7 +1,7 @@
 /* Música da subida, em volta contínua. Ordem: o começo do arquivo escolhido neste aparelho,
    a música cifrada, que toca em toda conta com a chave, e, só sem conta ou sem chave, o player oficial do YouTube. */
 const Musica = (() => {
-  const M = { id: 'e181cCI3VW4', ini: 0, fim: 29, versao: 3 };
+  const M = { id: 'e181cCI3VW4', ini: 0, fim: 29, versao: 4 };
   let yt = null, ok = false, quer = false, falhou = false, ouve = () => {}, tm = 0, tv = 0, tem = false, propria = false, pronto = false, url = '', aviso = '', lugar = null, criou = false;
   /* um tocador só, do começo ao fim: o iPhone libera o som por elemento, no primeiro toque */
   const som = new Audio(), MUDO = 'data:audio/wav;base64,UklGRiwAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQgAAACAgICAgICAgA==';
@@ -18,7 +18,7 @@ const Musica = (() => {
     if (!quer || est() !== 1) return;
     if (t >= M.fim - 0.3) { yt.seekTo(M.ini, true); return; }
     /* entra e sai suave onde o aparelho deixa mudar o volume */
-    try { yt.setVolume(Math.round(18 * Math.max(0.05, Math.min(1, (t - M.ini + 0.3) / 1.5, (M.fim - t) / 2.5)))); } catch (e) { /* o iPhone não deixa */ }
+    try { yt.setVolume(Math.round(5 * Math.max(0.05, Math.min(1, (t - M.ini + 0.3) / 1.5, (M.fim - t) / 2.5)))); } catch (e) { /* o iPhone não deixa */ }
   }
   function prepara(f) {
     ouve = f; el('musicaX').onclick = desiste;
@@ -31,7 +31,7 @@ const Musica = (() => {
     const ate = (p, ms) => Promise.race([p, new Promise((_, n) => setTimeout(() => n(new Error('demorou')), ms))]), espera = (ms) => new Promise((x) => setTimeout(x, ms)), id = window.trilhaSync && window.trilhaSync.uid;
     pronto = false; propria = false; lembra('trilha-yt', null);
     const m = lembra('trilha-convite') ? null : await ate(guarda('readonly', (o) => o.get('m')), 2500).catch(() => null);
-    if (m) { monta(m, 'audio/wav'); propria = true; }
+    if (m) { monta(baixa(m), 'audio/wav'); propria = true; }
     for (let i = 0; id && !tem; i++) {
       aviso = i ? 'Sem conexão com a música. Tentando de novo…' : 'Carregando a música…'; pinta();
       try { const c = await ate(daConta(), 60000); aviso = aviso.startsWith('Esse link') ? aviso : ''; if (c && !tem) monta(c.dados, c.tipo); break; } catch (e) { await espera(Math.min(30000, 3000 * (i + 1))); }
@@ -71,11 +71,16 @@ const Musica = (() => {
     for (let i = 0; i < n; i++) { const g = 5200 * Math.min(1, i / R / 1.5, (n - i) / R / 2.5); v.setInt16(44 + i * 4, Math.max(-1, Math.min(1, e[i])) * g, true); v.setInt16(46 + i * 4, Math.max(-1, Math.min(1, d[i])) * g, true); }
     return v.buffer;
   }
+  /* deixa qualquer música escolhida no mesmo volume de fundo da música da Trilha */
+  function baixa(wav) {
+    const v = new Int16Array(wav, 44), teto = 1100; let p = 0; for (let i = 0; i < v.length; i++) p = Math.max(p, Math.abs(v[i]));
+    if (p > teto) { const g = teto / p; for (let i = 0; i < v.length; i++) v[i] = Math.round(v[i] * g); } return wav;
+  }
   async function usa(arq) {
     aviso = 'Preparando a música…'; pinta();
     try {
       const C = window.OfflineAudioContext || window.webkitOfflineAudioContext, dados = await arq.arrayBuffer();
-      const wav = recorta(await new Promise((s, n) => { const p = new C(2, 1, 44100).decodeAudioData(dados, s, n); if (p && p.catch) p.catch(n); }));
+      const wav = baixa(recorta(await new Promise((s, n) => { const p = new C(2, 1, 44100).decodeAudioData(dados, s, n); if (p && p.catch) p.catch(n); })));
       const tocava = quer; para(); monta(wav, 'audio/wav'); propria = true; aviso = 'A sua música já é a da subida.';
       try { await guarda('readwrite', (o) => o.put(wav, 'm')); } catch (e) { aviso = 'A música toca agora, mas não coube na memória do aparelho. Será preciso escolher de novo na próxima vez.'; }
       if (tocava) toca();

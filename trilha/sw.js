@@ -1,5 +1,5 @@
-const C='trilha-v29';
-const ARQ=['./','./index.html','./painel.html','./conta.js?v=29','./dados.js?v=29','./mini.js?v=29','./loja.js?v=29','./musica.js?v=29','./aulas.js?v=29','./simbolos.js?v=29','./cenario.js?v=29','./indice.js?v=29','./busca.js?v=29','./arvore.js?v=29','./estrada.js?v=29','./fotos3d.js?v=29','./ceu.jpg','./mandala.png','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
+const C='trilha-v30';
+const ARQ=['./','./index.html','./painel.html','./conta.js?v=30','./dados.js?v=30','./mini.js?v=30','./loja.js?v=30','./musica.js?v=30','./aulas.js?v=30','./simbolos.js?v=30','./cenario.js?v=30','./indice.js?v=30','./busca.js?v=30','./arvore.js?v=30','./estrada.js?v=30','./fotos3d.js?v=30','./ceu.jpg','./mandala.png','./manifest.webmanifest','./icon-192.png','./icon-512.png','./apple-touch-icon.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(ARQ)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;const u=new URL(r.url);
