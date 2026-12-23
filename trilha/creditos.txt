@@ -1,0 +1,7 @@
+Créditos dos modelos usados na Trilha
+
+Águia: "Golden eagle", Virtual Museums of Małopolska, CC0 1.0, https://sketchfab.com/3d-models/golden-eagle-dd0552b1f93b441cbdd626a5b2abebbf (cores e penas alteradas)
+Golfinho, baleia e borboleta: Microsoft Remix 3D, CC0, via https://github.com/ir-engine/ir-engine-assets-basic
+Tigre e cavalo: Fantasy Studio by FantasyLab AI, https://github.com/bgrut/fantasy-studio (uso pessoal e não comercial)
+Corpo humano: MakeHuman, CC0
+Cena em 3D: three.js, licença MIT

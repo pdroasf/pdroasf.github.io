@@ -37,7 +37,7 @@ const Cenario = (() => {
   function chama(g, x, y, s, t, dias, hoje, cor) {
     if (!dias) { for (let i = 0; i < 5; i++) { const z = (t * 0.3 + i / 5) % 1; g.beginPath(); g.arc(x + 14 * Math.sin(i * 2.4 + t) * s, y - (20 + 34 * z) * s, 1.4 * s, 0, TAU2); g.fillStyle = '#c9a08c'; g.globalAlpha = 0.6 * Math.sin(Math.PI * z); g.fill(); } g.globalAlpha = 1; return; }
     const h0 = Math.min(118, 52 + 19 * Math.log(1 + dias)) * (hoje ? 1 : 0.62) * s, w0 = (25 + Math.min(11, dias * 0.7)) * (hoje ? 1 : 0.8) * s;
-    [['#ff7a2e', 1, 1], [cor, 0.84, 0.8], ['#ffc64a', 0.68, 0.62], ['#fff3cf', 0.46, 0.4]].forEach(([co, kh, kw], k) => {
+    [['#ffb45a', 1, 1], [cor, 0.84, 0.8], ['#ffc64a', 0.68, 0.62], ['#fff3cf', 0.46, 0.4]].forEach(([co, kh, kw], k) => {
       const h = h0 * kh * (1 + 0.07 * Math.sin(t * 5 + k * 1.7)), w = w0 * kw, L2 = [], R2 = []; for (let i = 0; i <= 12; i++) { const v = i / 12, b = Math.sin(Math.PI * Math.pow(v, 0.62)) * (1.08 - 0.4 * v), sx = Math.sin(t * 3.4 - v * 4.2 + k * 0.6) * v * v * 9 * s, yy = y + 14 * s - (h + 14 * s) * v; L2.push([x - w * b + sx, yy]); R2.unshift([x + w * b + sx, yy]); }
       g.beginPath(); [...L2, ...R2].forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fillStyle = co; g.globalAlpha = 0.12 + k * 0.05; g.fill(); g.strokeStyle = co; g.lineWidth = 7 * s; g.globalAlpha = 0.05; g.stroke(); g.lineWidth = 1.3 * s; g.globalAlpha = 0.6; g.stroke();
     });
