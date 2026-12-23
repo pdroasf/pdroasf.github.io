@@ -11,7 +11,17 @@ const XS = [50, 112, 228, 290, 228, 112];
 /* a árvore em três dimensões: o olhar fica embaixo, voltado para o alto, e gira em volta do tronco enquanto sobe */
 const NC = [0, 13, 27, 40, 53, 67, 80], centroDe = (j) => NC.reduce((r, n, i) => j >= n ? i : r, 0);
 const VAOG = 150, VAOC = 250, W0 = 120, WG = OR.map((a, j) => W0 + j * VAOG + (centroDe(j) + 1) * VAOC), WC = NC.map((n, i) => W0 + (n - 0.5) * VAOG + (i + 0.5) * VAOC), WMAX = WC[6] + 60, ALT = Math.round(WMAX * 0.72 + 700);
-const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.36, PLACA = 160, DEGRAU = 116;
+const wLuz = (n) => n >= 80 ? WC[6] : WG[n], PET = [4, 6, 10, 12, 16, 8, 20], TAU = Math.PI * 2, GIRO = 0.36, DEGRAU = 116;
+/* cada aula é uma peça: o pino de uma entra no encaixe da seguinte, do outro lado do tronco. Medidas a partir da base da peça. */
+/* número de cada aula no curso Caminho das Palestras 1 */
+const CURSO = (j) => !j ? 1938 : j < 12 ? 1946 + j : j === 12 ? 2732 : 1945 + j;
+const PINO = 152, ENC = PINO - DEGRAU, OLHO = (H) => H < 720 ? 0.68 : 0.63, fimBloco = (j) => j >= 79 || centroDe(j + 1) !== centroDe(j), iniBloco = (j) => !j || centroDe(j - 1) !== centroDe(j);
+const medida = (W) => { const w = Math.min(156, (W - 58) / 2), v = Math.max(10, Math.min(20, W - 2 * w - 52)); return { w, v, s: Math.max(4, Math.min(12, W / 2 - 18 - w - v / 2)) }; };
+/* contorno da peça, desenhado para o lado esquerdo e espelhado para o direito */
+const peca = (w, h, v, esq, pino, enc) => {
+  const R = 16, X = (x) => (esq ? x : w - x).toFixed(1), a = (r, x, y, f) => 'A' + r + ' ' + r + ' 0 ' + (f > 1 ? 1 : 0) + ' ' + ((f % 2 === 1) === esq ? 1 : 0) + ' ' + X(x) + ' ' + y.toFixed(1), l = (x, y) => 'L' + X(x) + ' ' + y.toFixed(1), yp = h - PINO, ye = h - ENC;
+  return 'M' + X(R) + ' 0' + l(w - R, 0) + a(R, w, R, 1) + (pino ? l(w, yp - 5) + l(w + v - 1, yp - 5) + a(8, w + v - 1, yp + 5, 3) + l(w, yp + 5) : '') + (enc ? l(w, ye - 7) + l(w - 1, ye - 7) + a(10, w - 1, ye + 7, 2) + l(w, ye + 7) : '') + l(w, h - R) + a(R, w - R, h, 1) + l(R, h) + a(R, 0, h - R, 1) + l(0, R) + a(R, R, 0, 1) + 'Z';
+};
 const corW = (w) => { const n = WG.findIndex((g) => g > w); return COR80[n < 0 ? 79 : n]; };
 const PO = Array.from({ length: 110 }, (z, i) => { const f = (k) => { const v = Math.sin((i + 1) * k) * 43758.5; return v - Math.floor(v); }; return { a: f(12.9) * TAU, r: 50 + f(78.2) * 330, y: f(37.7) * 1500, v: 14 + f(5.3) * 40, s: 0.6 + f(91.1) * 1.3 }; });
 class Subida {
@@ -42,7 +52,7 @@ class Subida {
     if (dt) { this.md = (this.md || 0.016) * 0.95 + dt * 0.05; if (this.md > 0.026 && !this.leve) this.leve = true; } const q = Math.min(window.devicePixelRatio || 1, this.leve ? 1.25 : 2); if (c.width !== Math.round(W * q) || c.height !== Math.round(H * q)) { c.width = Math.round(W * q); c.height = Math.round(H * q); }
     this.t += dt; this.osc = o.calmo ? 0 : 0.045 * Math.sin(this.t * 0.42); const ant = this.cam === null ? o.alvo : this.cam;
     this.cam = this.cam === null || !dt ? o.alvo : ant + (o.alvo - ant) * (1 - Math.exp(-dt * 9)); if (dt) this.vel += ((this.cam - ant) / dt - this.vel) * Math.min(1, dt * 8);
-    const vn = Math.min(1, Math.abs(this.vel) / 1500), k = Math.max(0.72, Math.min(1.12, H / 780, Math.max(0.8, W / 410))); this.vn = vn; this.salto *= Math.exp(-dt * 1.25); this.volta = TAU * (1 - Math.pow(1 - this.salto, 2)) * -1; this.f = 540 * k * (1 - 0.2 * vn) * (1 - 0.3 * Math.sin(Math.PI * Math.min(1, this.salto))); this.cx = W / 2; this.cy = H * (0.63 + (o.calmo ? 0 : 0.008 * Math.sin(this.t * 0.6))); this.k = k; this.flash *= Math.exp(-dt * 3);
+    const vn = Math.min(1, Math.abs(this.vel) / 1500), k = Math.max(0.72, Math.min(1.12, H / 780, Math.max(0.8, W / 410))); this.vn = vn; this.salto *= Math.exp(-dt * 1.25); this.volta = TAU * (1 - Math.pow(1 - this.salto, 2)) * -1; this.f = 540 * k * (1 - 0.2 * vn) * (1 - 0.3 * Math.sin(Math.PI * Math.min(1, this.salto))); this.cx = W / 2; this.cy = H * (OLHO(H) + (o.calmo ? 0 : 0.008 * Math.sin(this.t * 0.6))); this.k = k; this.flash *= Math.exp(-dt * 3);
     for (let i = 0; i < 7; i++) if ((ant - WC[i]) * (this.cam - WC[i]) < 0) { this.flash = 1; this.gate = i; if (!o.calmo) this.salto = 1; if (o.cruza) o.cruza(i); }
     g.setTransform(q, 0, 0, q, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1; g.clearRect(0, 0, W, H); g.globalCompositeOperation = 'lighter'; g.lineCap = 'round'; g.lineJoin = 'round';
     /* o cenário acompanha os centros já concluídos e muda aos poucos */
@@ -230,7 +240,7 @@ class Component extends DCLogic {
     this.poe(true); this.segue();
     if (guiar(this.state) && !this.olha && !voa && u.cam > ce + VAOG * 1.2) { Loja.jaSubiu(); this.setState({}); }
     const f = WG.reduce((r, w, j) => Math.abs(w - u.cam) < Math.abs(WG[r] - u.cam) ? j : r, 0);
-    if (!voa && this.altura() < WMAX - 60 && !Loja.ensina() && !s.pop && t - (this.ft || 0) > (f > (this.fj === undefined ? -1 : this.fj) ? 2600 : 20000)) { this.fj = f; this.ft = t; this.frase(f); }
+    if (!voa && u.cv.clientHeight > 720 && this.altura() < WMAX - 60 && !Loja.ensina() && !s.pop && t - (this.ft || 0) > (f > (this.fj === undefined ? -1 : this.fj) ? 2600 : 20000)) { this.fj = f; this.ft = t; this.frase(f); }
     if (f !== s.foco) { this.setState({ foco: f }); if (s.som && this.toca && t - (this.tn || 0) > 90) { this.tn = t; const h = [146.8, 174.6, 196, 220, 261.6][f % 5] * (1 + Math.floor(f / 27)); this.toca(h, h, this.ac.currentTime + 0.01, 0.05, 1.6); } }
     if (this.vento && s.som) this.vento.gain.setTargetAtTime((this.semMusica ? 0.05 : 0.004) + 0.2 * u.vn, this.ac.currentTime, 0.12);
     if (!fixo) this.liga();
@@ -240,20 +250,37 @@ class Component extends DCLogic {
     const u = this.sub, L = this.cam2, e = this.el; if (!u || !L || !e || u.cam === null || !u.pontas) return;
     const off = u.cv.clientHeight - e.clientHeight, W = u.cv.clientWidth, luz = this.luzW();
     /* duas colunas fixas, ímpares de um lado e pares do outro: a placa só anda com a rolagem, nunca com o balanço da árvore */
-    const pe = u.cv.clientHeight * 0.63 - off - 54 * u.k;
+    const Hc = u.cv.clientHeight, pe = Hc * OLHO(Hc) - off - 30, M = medida(W), en = this.encaixa(risca);
     for (const b of L.children) {
       if (b.dataset.j === undefined) continue;
-      const j = +b.dataset.j, p = u.pontas[j], la = j % 2, dy = (WG[j] - u.cam) / VAOG, h = b.offsetHeight, y = pe - dy * DEGRAU, x = la ? W - 26 - PLACA : 14;
-      let o = Math.max(0, Math.min(1, dy < 0 ? (1.55 + dy) * 2.5 : (2.7 - dy) * 2)) * Math.max(0, Math.min(1, (y - h - 4) / 24)) * (1 - 0.7 * u.salto); if (this.vooF || performance.now() < (this.dizF || 0)) o *= 0.1;
+      const j = +b.dataset.j, p = u.pontas[j], la = j % 2, dy = (WG[j] - u.cam) / VAOG, q = en(j), fora = (1 - q) * M.s;
+      if (b.larg !== M.w) { b.larg = M.w; b.style.width = M.w + 'px'; } b.classList.toggle('dir', !!la);
+      const h = b.offsetHeight, y = pe - dy * DEGRAU - (1 - q) * 14, x = la ? W / 2 + M.v / 2 + fora : W / 2 - M.v / 2 - M.w - fora, k = j + '|' + h + '|' + M.w;
+      if (b.forma !== k) { b.forma = k; const d = peca(M.w, h, M.v, !la, !fimBloco(j), !iniBloco(j)); b.querySelectorAll('.peca path').forEach((e) => e.setAttribute('d', d)); }
+      let o = Math.max(0, Math.min(1, dy < 0 ? (1.7 + dy) * 2.5 : (2.7 - dy) * 2)) * Math.max(0, Math.min(1, (y - h + 34) / 30)) * (1 - 0.7 * u.salto); if (this.vooF || performance.now() < (this.dizF || 0)) o *= 0.1;
       b.style.opacity = o.toFixed(2); b.style.pointerEvents = o > 0.3 ? 'auto' : 'none'; if (!o) continue;
-      if (risca && p && (p[0] > W / 2) === !!la && p[1] - 29.5 * p[2] / u.k > y + off) { const x1 = Math.max(x + 20, Math.min(x + PLACA - 20, p[0])); u.traco([[p[0], p[1] - 29.5 * p[2] / u.k], [x1, y + off]], b.dataset.cor, 1.4, o * 0.75); }
-      /* a aula já feita continua na tela, um pouco menor para não encostar na luz */
-      b.style.transformOrigin = la ? '100% 100%' : '0 100%'; b.style.transform = 'translate(' + x + 'px,' + (y - h).toFixed(1) + 'px) scale(' + (1 - 0.1 * Math.max(0, Math.min(1, -dy))).toFixed(3) + ')';
+      if (risca && p && (p[0] > W / 2) === !!la && p[1] - 29.5 * p[2] / u.k > y + off) { const x1 = Math.max(x + 20, Math.min(x + M.w - 20, p[0])); u.traco([[p[0], p[1] - 29.5 * p[2] / u.k], [x1, y + off]], b.dataset.cor, 1.4, o * 0.75); }
+      b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - h).toFixed(1) + 'px)';
     }
     for (const b of L.children) {
       if (b.dataset.j !== undefined) continue;
       if (b.dataset.luz) { const p = u.p(this.lr || 0, this.la || 0, luz); b.style.visibility = p ? 'visible' : 'hidden'; if (p) b.style.transform = 'translate(' + p[0].toFixed(1) + 'px,' + (p[1] - off).toFixed(1) + 'px) scale(' + Math.max(0.35, Math.min(1.25, p[2] / u.k)).toFixed(3) + ')'; } else { b.style.opacity = Math.max(0, 1 - (WMAX - u.cam) / 420).toFixed(2); b.style.transform = 'translateY(28px)'; }
     }
+  }
+  /* a próxima aula espera um pouco afastada e desliza até se encaixar quando a luz chega nela */
+  encaixa(anda) {
+    const s = this.state, n = s.voo ? s.voo.de : subiu(s), t = performance.now(), E = this.enc = this.enc || {}, calmo = this.campo && this.campo.calmo;
+    if (n !== this.encN) { this.encT = this.encN === undefined ? 0 : t; this.encN = n; }
+    const dt = Math.min(0.033, (t - (this.encA || t)) / 1000); if (anda) this.encA = t;
+    return (j) => {
+      const al = j <= n ? 1 : 0; let e = E[j]; if (!e || calmo) e = E[j] = { q: al, v: 0 };
+      if (anda && (e.q !== al || e.v) && t - this.encT > 450) {
+        const antes = e.q; e.v += ((al - e.q) * 190 - e.v * 17) * dt; e.q += e.v * dt;
+        if (al && antes < 0.97 && e.q >= 0.97 && s.som && this.toca) { this.toca(196, 98, this.ac.currentTime + 0.01, 0.16, 0.16); this.toca(784, 784, this.ac.currentTime + 0.01, 0.03, 0.5); }
+        if (Math.abs(al - e.q) < 0.002 && Math.abs(e.v) < 0.02) { e.q = al; e.v = 0; }
+      }
+      return e.q;
+    };
   }
   sobe(anima) {
     const e = this.el; if (!e) return;
@@ -454,7 +481,7 @@ class Component extends DCLogic {
     const alt = subiu(s), nn = Math.min(79, alt), corN = COR80[nn], eC = tela === 'caminho';
     const galhos = !eC ? [] : OR.map((a, j) => {
       const ok = !!s.feita[a.id], cur = a.id === at.id && !s.voo;
-      return { j, t: a.t, n: j + 1, ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', s: cur ? 'Abrir aula  ›' : '', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', bs: cur ? '0 0 14px ' + COR80[j] + '33' : 'none', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id), tem: !!AULAS[j], ck: this.chk('feita', a.id, 'aula ' + (j + 1) + ', ' + a.t), gr: 'Aula ' + (j + 1) + ': perguntas, carta e resumo', icp: ok || cur ? COR80[j] : '#e6e3ec', partes: this.partes(j) };
+      return { j, t: a.t, n: j + 1, ic: SIMB[TEMA[j][0]], icc: ok || cur ? TOM[TEMA[j][0]] || COR80[j] : '#d9d5e2', lin: ok || cur ? COR80[j] : '#ffffff', bd: cur ? COR80[j] : ok ? COR80[j] + '99' : 'rgba(255,255,255,.26)', foto: 'fotos/' + (j + 1) + '.jpg', fs: a.t.length > 44 ? 14 : 16, br: ok || cur ? 1 : 0.72, toca: cur, fu: cur ? COR80[j] + '2e' : ok ? COR80[j] + '1f' : 'rgba(255,255,255,.05)', sc: ok || cur ? COR80[j] : '#c2becb', rot: 'Aula ' + (j + 1) + ' de 80: ' + a.t, abre: abre(a.id), tem: !!AULAS[j], ck: this.chk('feita', a.id, 'aula ' + (j + 1) + ', ' + a.t), gr: 'Aula ' + (j + 1) + ': perguntas, carta e resumo', icp: ok || cur ? COR80[j] : '#e6e3ec', partes: this.partes(j) };
     }).slice(Math.max(0, s.foco - 1), s.foco + 4);
     const cheia = tela === 'entrada', ar = { off: '', r: RAI }; COR7.forEach((c, i) => { ar['g' + i] = ''; ar['t' + i] = TRO[i] || ''; ar['o' + i] = cheia || alt >= NC[i] ? 1 : 0.16; });
     if (cheia || tela === 'avanco') GAL.forEach((d, j) => { if (cheia || s.feita[OR[j].id]) ar['g' + Math.round(j / 79 * 6)] += d; else ar.off += d; });
@@ -465,7 +492,7 @@ class Component extends DCLogic {
     else if (q) ps.push(passo(e3[1], { h: 'Responda sem olhar', s: 'Pense primeiro. Depois veja a resposta.', x: 20, quiz: true, bt: e3[1] ? 'Conferida' : 'Ver a resposta do livro', vai: () => this.ganha('conf', a.id, a.id) }));
     else ps.push(passo(e3[1], { h: 'Explique em voz alta', s: 'Conte a ideia principal como se ensinasse a alguém.', x: 20, bt: e3[1] ? 'Explicada' : 'Já expliquei', vai: () => this.ganha('conf', a.id, a.id) }));
     const pg = { quiz: ['conf', 'questionário'], carta: ['cartaF', 'carta'], mapa: ['mapaF', 'resumo e mapa mental'] }[s.parte];
-    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), this.mapaVals(AU), { temCk: !!pg && !!AU, ck: pg ? this.chk(pg[0], a.id, pg[1] + ' da aula ' + (ja + 1)) : {}, tematica: !!AU && !!AU.t, resT: AU && AU.t ? 'Resumo do tema' : 'Resumo da aula', inteira: !s.parte, temPartes: !s.parte && !!AU, partes: this.partes(ja), pCarta: s.parte === 'carta', pMapa: s.parte === 'mapa', icMapa: IC.mapa, ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: s.parte ? 'Aula ' + (ja + 1) : 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 2 ? 'Aula completa' : ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas'), passos: ps, link: 'https://www.cursosheliocouto.com.br/m/lessons/para-pedir-a-ressonancia-harmonica?moduleId=611&classId=' + a.id,
+    const au = Object.assign(this.provaVals(pv, AU), this.cartaVals(a, AU), this.mapaVals(AU), { temCk: !!pg && !!AU, ck: pg ? this.chk(pg[0], a.id, pg[1] + ' da aula ' + (ja + 1)) : {}, tematica: !!AU && !!AU.t, resT: AU && AU.t ? 'Resumo do tema' : 'Resumo da aula', inteira: !s.parte, temPartes: !s.parte && !!AU, partes: this.partes(ja), pCarta: s.parte === 'carta', pMapa: s.parte === 'mapa', icMapa: IC.mapa, ne, ca, ic: SIMB[TEMA[ja][0]], tema: TEMA[ja][1], c: COR80[OR.indexOf(a)], t: a.t, onde: s.parte ? 'Aula ' + (ja + 1) : 'Aula ' + (ja + 1) + ' de 80', stTx: ne === 2 ? 'Aula completa' : ja === 79 ? 'A última aula do caminho' : 'Depois desta, ' + (ja === 78 ? 'falta 1 aula' : 'faltam ' + (79 - ja) + ' aulas'), passos: ps, foto: 'fotos/' + (ja + 1) + '.jpg', link: 'https://www.cursosheliocouto.com.br/m/lessons/caminho-das-palestras-1?classId=' + CURSO(ja),
       q: q ? q[2] : '', r: q ? q[3] : '', qf: q ? 'Mentes In-Formadas, ' + q[0] + ', p. ' + q[1] : '',
       temCap: !!cp && !s.parte, livro: cp ? cp[0][1] : '', cap: cp ? cp[1][0] : '', pg: cp ? cp[1][1] : '', verLivro: () => { if (cp) this.vai({ tela: 'livro', livro: cp[0][0] }); } });
     const cont = (b) => b[2].filter((x, i) => s.lido[b[0] + i]).length;
