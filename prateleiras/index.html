@@ -1,0 +1,35 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Leitor de Prateleiras</title><meta name="robots" content="noindex"><meta name="theme-color" content="#14324f"><link rel="manifest" href="app.webmanifest"><link rel="apple-touch-icon" href="icone.png"><link rel="icon" href="icone.png">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Prateleiras">
+<style>
+:root{--f:#f4f5f7;--c:#fff;--t:#15202b;--t2:#566270;--b:#d9dee5;--p:#14324f;--ok:#17734a;--at:#8a5a00;--er:#b3261e;--okf:#e2f3ea;--atf:#fff1cf;--erf:#fbe3e0}
+main[inert]{opacity:.5}
+@media(prefers-color-scheme:dark){:root{--f:#0f151b;--c:#19222b;--t:#eef2f6;--t2:#a5b1bd;--b:#2e3a46;--p:#7db4e6;--ok:#6fd3a2;--at:#f3c566;--er:#ff9d94;--okf:#16352a;--atf:#3a2f14;--erf:#43201d}}
+*{box-sizing:border-box}body{margin:0;background:var(--f);color:var(--t);font:16px/1.45 -apple-system,system-ui,Roboto,Arial,sans-serif;-webkit-text-size-adjust:100%}
+main{max-width:760px;margin:0 auto;padding:16px 16px calc(96px + env(safe-area-inset-bottom))}h1{font-size:22px;margin:4px 0 2px}h2{font-size:17px;margin:0 0 8px}p{margin:0 0 10px}.m{color:var(--t2);font-size:14px}
+section{background:var(--c);border:1px solid var(--b);border-radius:14px;padding:14px;margin:14px 0}
+button,.bt{font:inherit;font-weight:600;min-height:46px;padding:10px 16px;border-radius:11px;border:1px solid var(--b);background:var(--c);color:var(--t);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pri{background:#14324f;color:#fff;border-color:#14324f}.cheio{width:100%}button:disabled{opacity:.5}.lin{display:flex;gap:8px;flex-wrap:wrap}.lin>*{flex:1 1 auto}
+button:focus-visible,input:focus-visible,.bt:focus-within{outline:3px solid #4b93d6;outline-offset:2px}
+input[type=text],input[type=search]{font:inherit;width:100%;min-height:46px;padding:9px 12px;border-radius:10px;border:1px solid var(--b);background:var(--f);color:var(--t)}
+label.bt input{position:absolute;opacity:0;width:1px;height:1px}
+.it{display:grid;grid-template-columns:72px 1fr;gap:10px;padding:10px 0;border-top:1px solid var(--b)}.it img{width:72px;height:72px;object-fit:cover;border-radius:8px;background:var(--b)}.it .lin{margin-top:8px}.it button{min-height:44px;padding:6px 12px;font-size:14px}
+.lv{display:block;width:100%;text-align:left;font-weight:400;border:0;border-top:1px solid var(--b);border-radius:0;padding:10px 0;background:none;min-height:0}.lv img{display:block;width:100%;height:44px;object-fit:contain;object-position:left;background:#0002;border-radius:6px;margin-bottom:6px}
+.lv b{display:block}.tag{display:inline-block;font-size:13px;font-weight:600;padding:1px 9px;border-radius:99px;margin-right:6px}.ok,.certo{color:var(--ok);background:var(--okf)}.conferir{color:var(--at);background:var(--atf)}.sem{color:var(--er);background:var(--erf)}
+progress{width:100%;height:12px}dialog{border:0;border-radius:16px;padding:16px;width:min(720px,94vw);max-height:90dvh;overflow:auto;background:var(--c);color:var(--t)}dialog::backdrop{background:#000a}dialog img.g{width:100%;border-radius:8px}dialog video{width:100%;max-height:48dvh;background:#000;border-radius:8px}
+.sg{width:100%;justify-content:flex-start;text-align:left;font-weight:500;margin-top:8px;flex-direction:column;align-items:flex-start;gap:0}.barra{position:fixed;left:0;right:0;bottom:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--c);border-top:1px solid var(--b)}.barra>div{max-width:728px;margin:0 auto}
+.cab{display:flex;justify-content:space-between;align-items:center;gap:10px}.av{padding:10px 12px;border-radius:10px;background:var(--atf);color:var(--at);margin:8px 0}.er{background:var(--erf);color:var(--er)}[hidden]{display:none!important}details summary{cursor:pointer;font-weight:600;min-height:32px}
+</style></head><body><main inert aria-busy="true">
+<h1>Leitor de Prateleiras</h1><p class="m">Filme a prateleira e receba a lista em Excel. A leitura acontece no próprio aparelho: vídeos e lista de produtos não são enviados para lugar nenhum.</p>
+<div id="aviso" class="av er" role="alert" hidden></div>
+<section><h2>1. Lista de produtos da loja</h2><p id="catTxt" class="m"></p><label class="bt cheio"><input type="file" id="fCat" accept=".csv,.xlsx,.txt,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"><span id="catBt">Escolher a lista (CSV ou Excel)</span></label></section>
+<section><h2>2. Vídeos ou fotos</h2>
+<details><summary>Como filmar para ler melhor</summary><ul class="m"><li>Uma prateleira por vez, da esquerda para a direita, bem devagar.</li><li>Celular em pé, perto, com a prateleira ocupando a tela de cima a baixo.</li><li>Grave em 4K, se o aparelho tiver, e evite reflexo na lombada.</li><li>Pode filmar várias prateleiras em vídeos separados e escolher todos juntos, ou num vídeo só e marcar onde cada uma começa.</li></ul></details>
+<p style="margin-top:10px"><label for="nome">Nome da primeira prateleira</label><input type="text" id="nome" placeholder="P.AUTOAJUDA 22" autocomplete="off" autocapitalize="characters"></p>
+<label class="bt cheio"><input type="file" id="fMid" accept="video/*,image/*" multiple>Escolher ou gravar</label><div id="itens"></div>
+<button id="ler" class="pri cheio" style="margin-top:12px" hidden>Ler as prateleiras</button>
+<div id="andamento" role="status" hidden><p id="andTxt" style="margin-top:12px"></p><progress id="andBar" max="1" value="0"></progress><button id="parar" class="cheio" style="margin-top:8px">Parar</button></div></section>
+<div id="res"></div>
+<p class="m">Leitura de texto: PP-OCRv6 (Apache 2.0) com ONNX Runtime (MIT). <a href="LICENCAS.txt" style="color:inherit">Licenças</a></p>
+</main><div class="barra" id="barra" hidden><div><button id="excel" class="pri cheio">Baixar o Excel</button></div></div>
+<dialog id="dlg" aria-label="Editar"></dialog><script type="module" src="app.js"></script></body></html>
